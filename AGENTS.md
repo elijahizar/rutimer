@@ -4,7 +4,7 @@
 
 PWA local-first de rutinas diarias para niños de 4–8 años. El padre configura rutinas con **horas fijas por tarea**; el niño las sigue en una tablet/móvil compartido de la casa mediante un **dashboard activo**: tarea actual, cuenta atrás, iconos grandes, jingles y voz (TTS). El niño marca «¡Hecho!» y gana estrellas; el padre revisa el registro semanal.
 
-**Fuente de verdad**: `docs/PRD.md` (léelo completo antes de tocar código) y las issues de GitHub (`elijahizar/rutimer`).
+**Fuente de verdad**: `docs/PRD.md` (léelo completo antes de tocar código), las issues de GitHub (`elijahizar/rutimer`) y los ADRs en `docs/adr/` (decisiones arquitectónicas ya tomadas: no las contradigas sin un ADR nuevo).
 
 ## Decisiones de producto NO negociables
 
@@ -35,7 +35,8 @@ Vite + React + TypeScript + Tailwind · Zustand (estado) · Dexie (IndexedDB) ·
 2. Implementa **solo** el scope de la issue. No adelantes features de issues posteriores ni inventes lógica de negocio que no se pidió. Los placeholders deben ser honestos, no fachadas.
 3. Verifica en el build de producción (`npm run build && npm run preview`), no solo en dev.
 4. Al terminar: commitea y empuja a `main`, marca los checkboxes de la issue y comenta un resumen de qué se hizo + cómo probarlo en ≤ 3 líneas.
-5. Si un criterio resulta imposible o ambiguo, **para y pregunta** en lugar de desviarlo.
+5. Si el trabajo introduce o cambia una decisión arquitectónica, escribe un ADR nuevo en `docs/adr/` (o actualiza el estado del existente si es una aclaración). Sigue `docs/adr/README.md`.
+6. Si un criterio resulta imposible o ambiguo, **para y pregunta** en lugar de desviarlo.
 
 ## Convenciones de código
 

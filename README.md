@@ -5,6 +5,7 @@ PWA local-first de rutinas diarias para niños de 4–8 años: el padre configur
 Sin backend, sin cuentas, sin sync: todos los datos viven en IndexedDB del dispositivo.
 
 - **Fuente de verdad**: [`docs/PRD.md`](docs/PRD.md)
+- **Decisiones de arquitectura**: [`docs/adr/`](docs/adr/README.md)
 - **Instrucciones para agentes**: [`AGENTS.md`](AGENTS.md)
 
 ## Requisitos
