@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  /* Paleta cartoon viva — única definición de tokens de color */
+  --color-cream: #fff6e9;
+  --color-sun: #ffc53d;
+  --color-star: #ffd84d;
+  --color-grape: #7c5cff;
+  --color-grape-deep: #5a3fd8;
+  --color-mint: #2fd582;
+  --color-coral: #ff6b6b;
+  --color-sky: #38c6f4;
+  --color-ink: #33254e;
+
+  /* Radios — única definición de tokens de forma */
+  --radius-card: 1.5rem;
+  --radius-blob: 2rem;
+  --radius-pill: 999px;
+
+  /* Sombra cartoon — única definición */
+  --shadow-cartoon: 0 2px 0 rgba(51, 37, 78, 0.08), 0 10px 30px rgba(51, 37, 78, 0.14);
+
+  /* Animaciones: cada duración vive una sola vez dentro de su token */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-pop: pop 0.35s var(--ease-spring);
+  --animate-float: float 3s ease-in-out infinite;
+
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    ui-rounded, "Hiragino Maru Gothic ProN", "Nunito", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Evita el rebote de scroll elástico en tablet */
+body {
+  overscroll-behavior: none;
+}

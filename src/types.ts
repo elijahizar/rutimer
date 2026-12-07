@@ -1,0 +1,90 @@
+/**
+ * Modelo de dominio — sigue la sección 4 del PRD (docs/PRD.md).
+ * Horas de tarea: minutos desde medianoche (enteros).
+ */
+
+export type ParentGateMode = 'pin' | 'math'
+
+export type TaskStatus = 'on_time' | 'late' | 'missed' | 'skipped'
+
+export interface Child {
+  id: string
+  name: string
+  avatarId: string
+  weeklyGoalStars: number
+  goalRewardText?: string
+  ttsVoiceId?: string
+}
+
+export interface RoutineTask {
+  id: string
+  name: string
+  iconId: string
+  /** Minutos desde medianoche, 0–1439. */
+  startMinutes: number
+  soundPresetId?: string
+  useTTS: boolean
+}
+
+export interface Routine {
+  id: string
+  childId: string
+  name: string
+  iconId: string
+  /** Días de la semana, índices de `Date.getDay()` (0 = domingo … 6 = sábado). */
+  days: number[]
+  /** Fechas concretas desactivadas (`YYYY-MM-DD`). */
+  disabledDates: string[]
+  tasks: RoutineTask[]
+}
+
+export interface DayLogEntry {
+  taskId: string
+  status: TaskStatus
+  /** Epoch ms del marcado por el niño, si existe. */
+  markedAt?: number
+  /** true = catch-up: la app no estaba abierta cuando pasó la ventana. */
+  untracked: boolean
+  starsAwarded: 0 | 1
+}
+
+export interface RoutineSession {
+  startedAt: number
+  pausedAt?: number
+  resumedAt?: number
+}
+
+export interface DayLog {
+  /** `${childId}:${date}` */
+  id: string
+  childId: string
+  /** `YYYY-MM-DD` */
+  date: string
+  routineId: string
+  entries: DayLogEntry[]
+  session: RoutineSession
+}
+
+export interface Volumes {
+  /** 0–1 */
+  sfx: number
+  /** 0–1 */
+  voice: number
+}
+
+export interface Settings {
+  id: string
+  pinHash?: string
+  ttsVoiceId?: string
+  volumes: Volumes
+  /** Minutos antes del fin de tarea para pre-avisos. */
+  warningsMin: number[]
+  parentGateMode: ParentGateMode
+  lastChildId?: string
+}
+
+export const DEFAULT_SETTINGS: Omit<Settings, 'id'> = {
+  volumes: { sfx: 0.8, voice: 0.9 },
+  warningsMin: [5, 1],
+  parentGateMode: 'pin',
+}

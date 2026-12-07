@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#7C5CFF" />
+
+  <!-- campanas -->
+  <circle cx="152" cy="150" r="40" fill="#FFC53D" />
+  <circle cx="360" cy="150" r="40" fill="#FFC53D" />
+
+  <!-- pies -->
+  <g stroke="#5A3FD8" stroke-width="26" stroke-linecap="round">
+    <line x1="190" y1="392" x2="162" y2="440" />
+    <line x1="322" y1="392" x2="350" y2="440" />
+  </g>
+
+  <!-- cuerpo -->
+  <circle cx="256" cy="272" r="120" fill="#FFF6E9" />
+  <circle cx="256" cy="272" r="120" fill="none" stroke="#5A3FD8" stroke-width="16" />
+
+  <!-- manecillas a las 7:00 -->
+  <line x1="256" y1="272" x2="256" y2="208" stroke="#33254E" stroke-width="14" stroke-linecap="round" />
+  <line x1="256" y1="272" x2="233" y2="312" stroke="#33254E" stroke-width="14" stroke-linecap="round" />
+  <circle cx="256" cy="272" r="13" fill="#FF6B6B" />
+
+  <!-- estrellita -->
+  <path d="M404 118c4 18 18 32 36 36-18 4-32 18-36 36-4-18-18-32-36-36 18-4 32-18 36-36z" fill="#FFD84D" />
+</svg>
