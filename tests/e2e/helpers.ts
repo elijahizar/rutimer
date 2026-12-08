@@ -36,6 +36,15 @@ export interface StoredRoutine {
   }>
 }
 
+export interface StoredDayLog {
+  id: string
+  childId: string
+  date: string
+  routineId: string
+  entries: Array<Record<string, unknown>>
+  session: { startedAt: number; pausedAt?: number; resumedAt?: number }
+}
+
 /** Completa el onboarding desde una IndexedDB limpia; deja la app en Modo Padre. */
 export async function completeOnboarding(page: Page): Promise<void> {
   await page.goto('/')
@@ -68,6 +77,7 @@ export async function readIndexedDB(page: Page): Promise<{
   settings: StoredSettings | undefined
   children: StoredChild[]
   routines: StoredRoutine[]
+  dayLogs: StoredDayLog[]
 }> {
   const snapshot = await page.evaluate(async () => {
     const openDb = () =>
@@ -88,19 +98,21 @@ export async function readIndexedDB(page: Page): Promise<{
       })
 
     const database = await openDb()
-    const [settings, children, routines] = await Promise.all([
+    const [settings, children, routines, dayLogs] = await Promise.all([
       readAll(database, 'settings'),
       readAll(database, 'children'),
       readAll(database, 'routines'),
+      readAll(database, 'dayLogs'),
     ])
     database.close()
 
-    return { settings, children, routines }
+    return { settings, children, routines, dayLogs }
   })
 
   return {
     settings: snapshot.settings[0] as StoredSettings | undefined,
     children: snapshot.children as StoredChild[],
     routines: snapshot.routines as StoredRoutine[],
+    dayLogs: snapshot.dayLogs as StoredDayLog[],
   }
 }
