@@ -28,6 +28,8 @@
   /* Entrada de tarea: desde 1.06 con ease-out (sin rebote por debajo de 1:
      el icono nunca baja de su tamaño, AC US-5: icono ≥ 40 % SIEMPRE). */
   --animate-enter: enter 0.4s ease-out;
+  /* Estrella del «¡Hecho!»: vuela del botón hacia el contador y se funde. */
+  --animate-star-fly: star-fly 0.7s ease-out forwards;
 
   @keyframes pop {
     0% {
@@ -68,6 +70,20 @@
     }
     50% {
       transform: translateY(-6px);
+    }
+  }
+
+  @keyframes star-fly {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.15) translateY(-55vh);
     }
   }
 }

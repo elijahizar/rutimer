@@ -184,9 +184,13 @@ export const es = {
 
   childTitle: 'Modo Niño',
   childHello: (name: string) => `¡Hola, ${name}!`,
+  childStarsLabel: (count: number) =>
+    `${count} ${count === 1 ? 'estrella' : 'estrellas'}`,
+  doneButton: '¡Hecho!',
 
   /** Frases de voz (PRD §3): plantillas centralizadas, nunca sueltas. */
   voiceTaskStart: (taskName: string) => `¡Hora de ${taskName}!`,
+  voiceWellDone: (name: string) => `¡Muy bien, ${name}!`,
   voiceMinutesLeft: (minutes: number) =>
     `Quedan ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} para terminar`,
   childTaskTime: (taskName: string) => `Horario de ${taskName}`,

@@ -8,7 +8,12 @@
  * a 0 o sin voz `es-*` → la cue se descarta y la animación cumple (el
  * aviso en modo padre cubre el caso de las voces).
  */
-import { signalToCues, type JingleId, type Signal } from './signals'
+import {
+  signalToCues,
+  type Cue,
+  type JingleId,
+  type Signal,
+} from './signals'
 import { pickDefaultVoice, pickSpanishVoices, type VoiceLike } from './voices'
 
 export interface PlayOptions {
@@ -121,10 +126,14 @@ export function speak(
 /** Cola global: cada señal se reproduce tras la anterior, sin solape. */
 let queueTail: Promise<void> = Promise.resolve()
 
-export function enqueueSignal(signal: Signal, options: PlayOptions): void {
+/**
+ * Encola cues sueltos (jingle → voz, en orden). La celebración del
+ * «¡Hecho!» reutiliza la misma cola: nunca solapa con otra señal.
+ */
+export function enqueueCues(cues: Cue[], options: PlayOptions): void {
   queueTail = queueTail
     .then(async () => {
-      for (const cue of signalToCues(signal)) {
+      for (const cue of cues) {
         if (cue.type === 'jingle') {
           await playJingle(cue.jingle, options.sfxVolume)
         } else {
@@ -135,4 +144,8 @@ export function enqueueSignal(signal: Signal, options: PlayOptions): void {
     .catch(() => {
       // Una señal rota nunca debe frenar el motor: se descarta y sigue.
     })
+}
+
+export function enqueueSignal(signal: Signal, options: PlayOptions): void {
+  enqueueCues(signalToCues(signal), options)
 }
