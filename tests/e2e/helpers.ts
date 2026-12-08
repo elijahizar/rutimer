@@ -31,6 +31,7 @@ export interface StoredRoutine {
     name: string
     iconId: string
     startMinutes: number
+    durationMinutes: number
     useTTS: boolean
   }>
 }
