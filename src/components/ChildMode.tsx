@@ -118,7 +118,7 @@ export default function ChildMode() {
 
       {currentTask ? (
         // `key` por tarea: cada transición relanza la animación de entrada.
-        <div key={currentTask.task.id} className="mt-2 animate-pop">
+        <div key={currentTask.task.id} className="mt-2 animate-enter">
           <TaskHeadline task={currentTask.task} />
           <p
             className="mt-1 text-xl font-bold tabular-nums text-ink/70"
