@@ -58,8 +58,11 @@ export interface DayLogEntry {
 
 export interface RoutineSession {
   startedAt: number
+  /** Epoch real en que se pausó; definido ⇒ la rutina está en pausa. */
   pausedAt?: number
   resumedAt?: number
+  /** Ms acumulados en pausas ya reanudadas: desplaza el reloj efectivo (ADR-0006). */
+  pausedMs?: number
 }
 
 export interface DayLog {
