@@ -29,11 +29,14 @@ de Dexie no debe cambiar índices.
    28 SVG lineales propios en `src/components/TaskIcon.tsx` (viewBox 24×24,
    `currentColor`), sin emoji ni CDN.
 2. **Snapshot al aplicar**: `applyTemplate()` copia a la rutina el nombre (el
-   string actual de `es.taskNames`) y el `iconId` de cada tarea de la
+   string actual de `es.taskNames`), el `iconId` y la duración
+   (`suggestedMinutes` → `RoutineTask.durationMinutes`) de cada tarea de la
    plantilla, y genera `id` nuevos por tarea. Cambios futuros en la
    biblioteca no reescriben rutinas guardadas. `useTTS` se fija a `true`
    (la voz es requisito del producto) y `soundPresetId` queda sin definir
-   hasta la issue de sonidos.
+   hasta la issue de sonidos. La duración viaja con la tarea porque define
+   su ventana: los avisos de solapamiento de #4 se calculan sobre el
+   snapshot, no sobre la biblioteca viva.
 3. **`Routine.templateId?`** para detectar duplicados: campo opcional sin
    índice; si ya existe una rutina con el mismo `childId` + `templateId`,
    `applyTemplate()` no hace nada y el CTA desaparece de la UI.
@@ -90,3 +93,4 @@ producción):
 | Fecha | Cambio |
 |---|---|
 | 2026-12-08 | Creación tras completar la issue #3. |
+| 2026-12-08 | #4: la snapshot incluye `durationMinutes` (rango de la tarea para los avisos de solapamiento); se añade la plantilla «Rutina de noche» (19:30–21:00, todos los días) y «Lavarse la cara» pasa a 07:10 para no solapar con «Despertarse». |

@@ -22,6 +22,12 @@ export interface RoutineTask {
   iconId: string
   /** Minutos desde medianoche, 0–1439. */
   startMinutes: number
+  /**
+   * Duración (minutos) copiada de `suggestedMinutes` de la biblioteca al
+   * crear la tarea (snapshot, ADR-0003). Define su ventana y los avisos
+   * de solapamiento.
+   */
+  durationMinutes: number
   soundPresetId?: string
   useTTS: boolean
 }

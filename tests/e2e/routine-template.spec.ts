@@ -6,7 +6,7 @@ import {
   unlockParentMode,
 } from './helpers'
 
-const EXPECTED_START_MINUTES = [420, 425, 435, 445, 465, 470, 475, 480]
+const EXPECTED_START_MINUTES = [420, 430, 435, 445, 465, 470, 475, 480]
 
 async function applyMorningTemplate(page: Page): Promise<void> {
   await page

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { AvatarId } from '../data/avatars'
-import { getTaskIconId } from '../data/tasks'
+import { getTaskIconId, getTaskSuggestedMinutes } from '../data/tasks'
 import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
@@ -177,6 +177,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         name: es.taskNames[ref.taskId],
         iconId: getTaskIconId(ref.taskId),
         startMinutes: ref.startMinutes,
+        durationMinutes: getTaskSuggestedMinutes(ref.taskId),
         useTTS: true,
       })),
     }

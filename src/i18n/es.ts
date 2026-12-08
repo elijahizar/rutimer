@@ -87,6 +87,7 @@ export const es = {
     'Rutinas de cada niño, agrupadas por perfil. Toca un día o usa −5/+5 para ajustar horas: se guarda al instante.',
   templateNames: {
     'morning-school': 'Mañana colegio',
+    night: 'Rutina de noche',
   } satisfies Record<TemplateId, string>,
   templateCtaTitle: 'Empieza con la plantilla «Mañana colegio»',
   templateCtaIntro:

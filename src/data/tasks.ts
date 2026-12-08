@@ -53,3 +53,15 @@ const ICON_BY_TASK: Record<TaskLibraryId, string> = Object.fromEntries(
 export function getTaskIconId(taskId: TaskLibraryId): string {
   return ICON_BY_TASK[taskId]
 }
+
+const SUGGESTED_MINUTES_BY_TASK: Record<TaskLibraryId, number> = Object.fromEntries(
+  TASK_LIBRARY.map((task) => [task.id, task.suggestedMinutes]),
+) as Record<TaskLibraryId, number>
+
+/**
+ * Duración sugerida de una tarea de biblioteca; se copia como snapshot al
+ * crear la tarea en una rutina (ADR-0003).
+ */
+export function getTaskSuggestedMinutes(taskId: TaskLibraryId): number {
+  return SUGGESTED_MINUTES_BY_TASK[taskId]
+}
