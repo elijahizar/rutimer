@@ -1,8 +1,11 @@
 import { create } from 'zustand'
 import type { AvatarId } from '../data/avatars'
+import { getTaskIconId } from '../data/tasks'
+import { getTemplate } from '../data/templates'
+import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
-import type { Child, Settings, Volumes } from '../types'
+import type { Child, Routine, Settings, Volumes } from '../types'
 
 export type AppStatus = 'loading' | 'onboarding' | 'ready' | 'error'
 export type AppMode = 'parent' | 'child'
@@ -16,6 +19,7 @@ export interface OnboardingInput {
 interface AppState {
   settings: Settings | null
   children: Child[]
+  routines: Routine[]
   status: AppStatus
   mode: AppMode
   /** Desbloqueo de sesión: nunca se persiste en IndexedDB. */
@@ -25,6 +29,9 @@ interface AppState {
   init: () => Promise<void>
   completeOnboarding: (input: OnboardingInput) => Promise<void>
   setVolume: (kind: keyof Volumes, value: number) => Promise<void>
+  applyTemplate: (templateId: string, childId: string) => Promise<void>
+  setRoutineDays: (routineId: string, days: number[]) => Promise<void>
+  setTaskStart: (routineId: string, taskId: string, minutes: number) => Promise<void>
   selectMode: (mode: AppMode) => void
   unlockParent: (pin: string) => Promise<boolean>
 }
@@ -42,6 +49,7 @@ let bootPromise: Promise<void> | null = null
 export const useAppStore = create<AppState>((set, get) => ({
   settings: null,
   children: [],
+  routines: [],
   status: 'loading',
   mode: 'child',
   parentUnlocked: false,
@@ -55,15 +63,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ status: 'loading' })
     bootPromise = (async () => {
       try {
-        const [settings, children] = await Promise.all([
+        const [settings, children, routines] = await Promise.all([
           getSettings(),
           db.children.toArray(),
+          db.routines.toArray(),
         ])
 
         if (settings && isCompleteSetup(settings, children)) {
           set({
             settings,
             children,
+            routines,
             status: 'ready',
             mode: 'child',
             parentUnlocked: false,
@@ -72,6 +82,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           set({
             settings: settings ?? null,
             children,
+            routines,
             status: 'onboarding',
             mode: 'child',
             parentUnlocked: false,
@@ -133,6 +144,85 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     try {
       await db.settings.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  /**
+   * Aplica una plantilla como rutina del niño. Nombre e icono se copian
+   * desde la biblioteca en el momento de aplicar (snapshot); sin duplicar
+   * la misma plantilla para el mismo niño.
+   */
+  applyTemplate: async (templateId, childId) => {
+    const { routines } = get()
+    if (routines.some((r) => r.childId === childId && r.templateId === templateId)) {
+      return
+    }
+
+    const template = getTemplate(templateId)
+    if (!template) return
+
+    const routine: Routine = {
+      id: crypto.randomUUID(),
+      childId,
+      name: es.templateNames[template.id],
+      iconId: template.iconId,
+      templateId: template.id,
+      days: [...template.days],
+      disabledDates: [],
+      tasks: template.taskRefs.map((ref) => ({
+        id: crypto.randomUUID(),
+        name: es.taskNames[ref.taskId],
+        iconId: getTaskIconId(ref.taskId),
+        startMinutes: ref.startMinutes,
+        useTTS: true,
+      })),
+    }
+
+    set({ routines: [...routines, routine] })
+
+    try {
+      await db.routines.put(routine)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setRoutineDays: async (routineId, days) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const next: Routine = { ...routine, days: [...days] }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setTaskStart: async (routineId, taskId, minutes) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const safeMinutes = Math.max(0, Math.min(1439, Math.round(minutes)))
+    const next: Routine = {
+      ...routine,
+      tasks: routine.tasks.map((task) =>
+        task.id === taskId ? { ...task, startMinutes: safeMinutes } : task,
+      ),
+    }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
       set({ savedAt: Date.now() })
     } catch {
       set({ status: 'error' })

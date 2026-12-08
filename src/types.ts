@@ -31,6 +31,8 @@ export interface Routine {
   childId: string
   name: string
   iconId: string
+  /** Plantilla de origen, para impedir duplicados por niño. */
+  templateId?: string
   /** Días de la semana, índices de `Date.getDay()` (0 = domingo … 6 = sábado). */
   days: number[]
   /** Fechas concretas desactivadas (`YYYY-MM-DD`). */

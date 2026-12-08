@@ -1,4 +1,6 @@
 import type { AvatarId } from '../data/avatars'
+import type { TaskLibraryId } from '../data/tasks'
+import type { TemplateId } from '../data/templates'
 
 /**
  * Todo el texto de UI de Rutimer vive aquí (i18n-ready).
@@ -70,7 +72,7 @@ export const es = {
 
   parentTitle: 'Modo Padre',
   parentIntro:
-    'Aquí configurarás niños, rutinas, horas y premios. Todavía en construcción: llegará en las próximas entregas.',
+    'Aquí configurarás niños, rutinas, horas y premios. Las rutinas ya se pueden crear con plantillas; el resto llegará en próximas entregas.',
   parentProfileTitle: 'Perfil del niño',
   parentProfileHint:
     'Este perfil ya está guardado en el dispositivo. Podrás editarlo en la siguiente entrega.',
@@ -79,6 +81,77 @@ export const es = {
   volumeVoiceLabel: 'Volumen de voz',
   saved: 'Guardado en el dispositivo',
   loadError: 'No se pudieron cargar los ajustes. Recarga la página para reintentar.',
+
+  routinesTitle: 'Rutinas',
+  routinesHint:
+    'Rutinas de cada niño, agrupadas por perfil. Toca un día o usa −5/+5 para ajustar horas: se guarda al instante.',
+  templateNames: {
+    'morning-school': 'Mañana colegio',
+  } satisfies Record<TemplateId, string>,
+  templateCtaTitle: 'Empieza con la plantilla «Mañana colegio»',
+  templateCtaIntro:
+    'Crea la rutina de la mañana (7:00–8:00) con 8 tareas listas para ajustar al toque.',
+  templateCtaApply: 'Aplicar plantilla',
+  routineActive: 'Activa',
+  routineDaysLabel: 'Días de la semana',
+  routineTasksLabel: 'Tareas de la rutina',
+  dayLetters: {
+    0: 'D',
+    1: 'L',
+    2: 'M',
+    3: 'X',
+    4: 'J',
+    5: 'V',
+    6: 'S',
+  } satisfies Record<number, string>,
+  dayNames: [
+    'domingo',
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+  ],
+  timeLess: 'Quitar 5 minutos',
+  timeMore: 'Añadir 5 minutos',
+  timeLessGlyph: '−',
+  timeMoreGlyph: '+',
+  timePickerLabel: (taskName: string) => `Hora de ${taskName}`,
+  libraryTitle: 'Biblioteca de tareas',
+  libraryHint:
+    'Todas las tareas disponibles con su duración sugerida. Al aplicar una plantilla, nombre e icono se copian a la rutina.',
+  taskDuration: (minutes: number) => `${minutes} min`,
+  taskNames: {
+    despertarse: 'Despertarse',
+    'lavarse-la-cara': 'Lavarse la cara',
+    peinarse: 'Peinarse',
+    vestirse: 'Vestirse',
+    desayunar: 'Desayunar',
+    'lavarse-los-dientes': 'Lavarse los dientes',
+    'ponerse-los-zapatos': 'Ponerse los zapatos',
+    'preparar-la-mochila': 'Preparar la mochila',
+    'salir-de-casa': 'Salir de casa',
+    'ir-al-bano': 'Ir al baño',
+    'hacer-la-cama': 'Hacer la cama',
+    'recoger-juguetes': 'Recoger juguetes',
+    merendar: 'Merendar',
+    deberes: 'Hacer los deberes',
+    'leer-un-rato': 'Leer un rato',
+    banarse: 'Bañarse',
+    'ponerse-el-pijama': 'Ponerse el pijama',
+    cenar: 'Cenar',
+    'poner-la-mesa': 'Poner la mesa',
+    'dar-de-comer-a-la-mascota': 'Dar de comer a la mascota',
+    'ropa-al-cesto': 'Ropa al cesto',
+    'ponerse-el-abrigo': 'Ponerse el abrigo',
+    'beber-agua': 'Beber agua',
+    'hacer-ejercicio': 'Hacer ejercicio',
+    'regar-las-plantas': 'Regar las plantas',
+    'apagar-las-luces': 'Apagar las luces',
+    'contar-un-cuento': 'Contar un cuento',
+    'ir-a-dormir': 'Ir a dormir',
+  } satisfies Record<TaskLibraryId, string>,
 
   childTitle: 'Modo Niño',
   childIntro:

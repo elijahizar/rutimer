@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
+import { TASK_LIBRARY } from '../data/tasks'
+import { MORNING_SCHOOL_TEMPLATE_ID } from '../data/templates'
 import { es } from '../i18n/es'
 import { useAppStore } from '../stores/app'
 import Avatar from './Avatar'
+import RoutineCard from './RoutineCard'
+import TaskIcon from './TaskIcon'
 
 interface VolumeRowProps {
   label: string
@@ -31,12 +35,22 @@ function VolumeRow({ label, value, disabled, onChange }: VolumeRowProps) {
   )
 }
 
+function toggleDay(days: number[], day: number): number[] {
+  return days.includes(day)
+    ? days.filter((d) => d !== day)
+    : [...days, day].sort((a, b) => a - b)
+}
+
 export default function ParentMode() {
   const settings = useAppStore((state) => state.settings)
   const children = useAppStore((state) => state.children)
+  const routines = useAppStore((state) => state.routines)
   const status = useAppStore((state) => state.status)
   const savedAt = useAppStore((state) => state.savedAt)
   const setVolume = useAppStore((state) => state.setVolume)
+  const applyTemplate = useAppStore((state) => state.applyTemplate)
+  const setRoutineDays = useAppStore((state) => state.setRoutineDays)
+  const setTaskStart = useAppStore((state) => state.setTaskStart)
   const [showSaved, setShowSaved] = useState(false)
 
   useEffect(() => {
@@ -71,6 +85,104 @@ export default function ParentMode() {
         </div>
       )}
 
+      <div className="mt-2 min-h-6" aria-live="polite">
+        {status === 'error' && (
+          <p className="text-sm font-bold text-coral">{es.loadError}</p>
+        )}
+        {showSaved && (
+          <p className="animate-pop text-sm font-bold text-mint">{es.saved}</p>
+        )}
+      </div>
+
+      <div className="mt-4 rounded-blob bg-cream p-5">
+        <h3 className="text-lg font-extrabold">{es.routinesTitle}</h3>
+        <p className="mt-1 text-xs font-semibold text-ink/55">{es.routinesHint}</p>
+
+        {children.map((profile) => {
+          const profileRoutines = routines.filter(
+            (routine) => routine.childId === profile.id,
+          )
+
+          return (
+            <div
+              key={profile.id}
+              className="mt-4 rounded-blob bg-white p-4 shadow-cartoon"
+            >
+              <div className="flex items-center gap-3">
+                <Avatar
+                  avatarId={profile.avatarId}
+                  className="size-10 shrink-0"
+                  decorative
+                />
+                <h4 className="text-lg font-black text-grape">{profile.name}</h4>
+              </div>
+
+              {profileRoutines.length === 0 ? (
+                <div className="mt-4 rounded-blob border-2 border-dashed border-grape/30 bg-cream p-4">
+                  <p className="font-extrabold">{es.templateCtaTitle}</p>
+                  <p className="mt-1 text-sm font-semibold text-ink/60">
+                    {es.templateCtaIntro}
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-4 w-full rounded-pill bg-grape px-6 py-3 text-lg font-extrabold text-white shadow-cartoon transition-transform hover:bg-grape-deep active:scale-[0.98] sm:w-auto"
+                    onClick={() =>
+                      void applyTemplate(MORNING_SCHOOL_TEMPLATE_ID, profile.id)
+                    }
+                  >
+                    {es.templateCtaApply}
+                  </button>
+                </div>
+              ) : (
+                profileRoutines.map((routine) => (
+                  <RoutineCard
+                    key={routine.id}
+                    routine={routine}
+                    onToggleDay={(day) =>
+                      void setRoutineDays(routine.id, toggleDay(routine.days, day))
+                    }
+                    onTaskTimeChange={(taskId, minutes) =>
+                      void setTaskStart(routine.id, taskId, minutes)
+                    }
+                  />
+                ))
+              )}
+            </div>
+          )
+        })}
+
+        <details className="mt-4 rounded-blob bg-white p-4 shadow-cartoon">
+          <summary className="cursor-pointer font-extrabold">
+            {es.libraryTitle}
+          </summary>
+          <p className="mt-1 text-xs font-semibold text-ink/55">
+            {es.libraryHint}
+          </p>
+          <ul
+            className="mt-3 grid gap-2 sm:grid-cols-2"
+            aria-label={es.libraryTitle}
+          >
+            {TASK_LIBRARY.map((task) => (
+              <li
+                key={task.id}
+                className="flex items-center gap-2.5 rounded-blob bg-cream p-2"
+              >
+                <TaskIcon
+                  iconId={task.iconId}
+                  className="size-6 shrink-0 text-grape"
+                />
+                <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                  {es.taskNames[task.id]}
+                </span>
+                <span className="text-xs font-semibold tabular-nums text-ink/50">
+                  {es.taskDuration(task.suggestedMinutes)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
+
       <div className="mt-6 rounded-blob bg-cream p-5">
         <h3 className="text-lg font-extrabold">{es.audioCardTitle}</h3>
 
@@ -87,15 +199,6 @@ export default function ParentMode() {
             disabled={!ready}
             onChange={(value) => void setVolume('voice', value)}
           />
-        </div>
-
-        <div className="mt-4 min-h-6" aria-live="polite">
-          {status === 'error' && (
-            <p className="text-sm font-bold text-coral">{es.loadError}</p>
-          )}
-          {showSaved && (
-            <p className="animate-pop text-sm font-bold text-mint">{es.saved}</p>
-          )}
         </div>
       </div>
     </section>
