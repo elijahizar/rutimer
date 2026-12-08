@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TASK_LIBRARY } from '../data/tasks'
-import { MORNING_SCHOOL_TEMPLATE_ID } from '../data/templates'
+import { TEMPLATES } from '../data/templates'
+import { findRoutineConflicts } from '../lib/routines'
 import { es } from '../i18n/es'
 import { useAppStore } from '../stores/app'
 import Avatar from './Avatar'
@@ -51,7 +52,14 @@ export default function ParentMode() {
   const applyTemplate = useAppStore((state) => state.applyTemplate)
   const setRoutineDays = useAppStore((state) => state.setRoutineDays)
   const setTaskStart = useAppStore((state) => state.setTaskStart)
+  const addRoutineTask = useAppStore((state) => state.addRoutineTask)
+  const removeRoutineTask = useAppStore((state) => state.removeRoutineTask)
+  const renameRoutineTask = useAppStore((state) => state.renameRoutineTask)
+  const reorderRoutineTasks = useAppStore((state) => state.reorderRoutineTasks)
+  const deleteRoutine = useAppStore((state) => state.deleteRoutine)
   const [showSaved, setShowSaved] = useState(false)
+
+  const conflicts = useMemo(() => findRoutineConflicts(routines), [routines])
 
   useEffect(() => {
     if (savedAt === null) return
@@ -102,6 +110,12 @@ export default function ParentMode() {
           const profileRoutines = routines.filter(
             (routine) => routine.childId === profile.id,
           )
+          const availableTemplates = TEMPLATES.filter(
+            (template) =>
+              !profileRoutines.some(
+                (routine) => routine.templateId === template.id,
+              ),
+          )
 
           return (
             <div
@@ -123,29 +137,63 @@ export default function ParentMode() {
                   <p className="mt-1 text-sm font-semibold text-ink/60">
                     {es.templateCtaIntro}
                   </p>
-                  <button
-                    type="button"
-                    className="mt-4 w-full rounded-pill bg-grape px-6 py-3 text-lg font-extrabold text-white shadow-cartoon transition-transform hover:bg-grape-deep active:scale-[0.98] sm:w-auto"
-                    onClick={() =>
-                      void applyTemplate(MORNING_SCHOOL_TEMPLATE_ID, profile.id)
-                    }
-                  >
-                    {es.templateCtaApply}
-                  </button>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {availableTemplates.map((template) => (
+                      <button
+                        key={template.id}
+                        type="button"
+                        className="rounded-pill bg-grape px-6 py-3 text-lg font-extrabold text-white shadow-cartoon transition-transform hover:bg-grape-deep active:scale-[0.98]"
+                        onClick={() => void applyTemplate(template.id, profile.id)}
+                      >
+                        {es.templateNames[template.id]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               ) : (
-                profileRoutines.map((routine) => (
-                  <RoutineCard
-                    key={routine.id}
-                    routine={routine}
-                    onToggleDay={(day) =>
-                      void setRoutineDays(routine.id, toggleDay(routine.days, day))
-                    }
-                    onTaskTimeChange={(taskId, minutes) =>
-                      void setTaskStart(routine.id, taskId, minutes)
-                    }
-                  />
-                ))
+                <>
+                  {profileRoutines.map((routine) => (
+                    <RoutineCard
+                      key={routine.id}
+                      routine={routine}
+                      conflicts={conflicts.get(routine.id) ?? []}
+                      onToggleDay={(day) =>
+                        void setRoutineDays(routine.id, toggleDay(routine.days, day))
+                      }
+                      onTaskTimeChange={(taskId, minutes) =>
+                        void setTaskStart(routine.id, taskId, minutes)
+                      }
+                      onTaskRename={(taskId, name) =>
+                        void renameRoutineTask(routine.id, taskId, name)
+                      }
+                      onTaskRemove={(taskId) =>
+                        void removeRoutineTask(routine.id, taskId)
+                      }
+                      onTaskReorder={(orderedTaskIds) =>
+                        void reorderRoutineTasks(routine.id, orderedTaskIds)
+                      }
+                      onTaskAdd={(task) => void addRoutineTask(routine.id, task)}
+                      onDelete={() => void deleteRoutine(routine.id)}
+                    />
+                  ))}
+                  {availableTemplates.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-ink/50">
+                        {es.addTemplateTitle}
+                      </span>
+                      {availableTemplates.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          className="rounded-pill bg-cream px-4 py-2 text-sm font-extrabold text-grape transition-transform hover:bg-grape/10 active:scale-[0.98]"
+                          onClick={() => void applyTemplate(template.id, profile.id)}
+                        >
+                          {es.templateNames[template.id]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )

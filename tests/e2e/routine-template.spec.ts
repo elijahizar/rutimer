@@ -10,7 +10,7 @@ const EXPECTED_START_MINUTES = [420, 430, 435, 445, 465, 470, 475, 480]
 
 async function applyMorningTemplate(page: Page): Promise<void> {
   await page
-    .getByRole('button', { name: es.templateCtaApply })
+    .getByRole('button', { name: es.templateNames['morning-school'] })
     .click()
   await expect(
     page.getByText(es.templateNames['morning-school']),
@@ -23,7 +23,9 @@ test('aplicar plantilla desde setup limpio crea la rutina activa', async ({
   await completeOnboarding(page)
 
   await expect(page.getByRole('heading', { name: es.routinesTitle })).toBeVisible()
-  await expect(page.getByRole('button', { name: es.templateCtaApply })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: es.templateNames['morning-school'] }),
+  ).toBeVisible()
   await applyMorningTemplate(page)
 
   // Rutina visible en modo padre, con tareas ordenadas y su hora local.
@@ -113,9 +115,9 @@ test('la misma plantilla no se puede duplicar para el mismo niño', async ({
   await completeOnboarding(page)
   await applyMorningTemplate(page)
 
-  // El CTA desaparece: no hay forma de aplicar otra vez la plantilla.
+  // El botón de la plantilla desaparece: no hay forma de duplicarla.
   await expect(
-    page.getByRole('button', { name: es.templateCtaApply }),
+    page.getByRole('button', { name: es.templateNames['morning-school'] }),
   ).toHaveCount(0)
 
   const { routines } = await readIndexedDB(page)
