@@ -6,6 +6,11 @@ PWA local-first de rutinas diarias para niños de 4–8 años. El padre configur
 
 **Fuente de verdad**: `docs/PRD.md` (léelo completo antes de tocar código), las issues de GitHub (`elijahizar/rutimer`) y los ADRs en `docs/adr/` (decisiones arquitectónicas ya tomadas: no las contradigas sin un ADR nuevo).
 
+## Skills obligatorios
+
+- **`karpathy-guidelines`** — cárgalo en toda sesión antes de tocar código y mantenlo activo. Si el ID no está disponible, aplica las reglas del archivo `.opencode/skills/karpathy-guidelines/SKILL.md`.
+- **`caveman`** — úsalo cuando el usuario lo pida o cuando el contexto lo permita.
+
 ## Decisiones de producto NO negociables
 
 Estas decisiones están cerradas por diseño. No las cambies ni las "mejores" sin pedirlo explícitamente:
