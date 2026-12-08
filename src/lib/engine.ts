@@ -38,8 +38,11 @@ export interface UpcomingRoutine {
   startsAtMs: number
 }
 
-/** Medianoche local del día asignado (hoy con `dayOffset = 0`, ayer con 1). */
-function midnightEpoch(now: number, dayOffset: 0 | 1): number {
+/**
+ * Medianoche local del día asignado (hoy con `dayOffset = 0`, ayer con 1).
+ * Exportada como base en ms de las ventanas de marcado (`lib/completion.ts`).
+ */
+export function midnightEpoch(now: number, dayOffset: 0 | 1): number {
   const date = new Date(now)
   date.setHours(0, 0, 0, 0)
   if (dayOffset === 1) date.setDate(date.getDate() - 1)
