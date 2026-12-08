@@ -33,8 +33,14 @@ test('aplicar plantilla desde setup limpio crea la rutina activa', async ({
     .getByRole('list', { name: es.routineTasksLabel })
     .getByRole('listitem')
   await expect(tasks).toHaveCount(8)
-  await expect(page.getByText('07:00')).toBeVisible()
-  await expect(page.getByText('08:00')).toBeVisible()
+  await expect(
+    tasks
+      .filter({ hasText: es.taskNames.despertarse })
+      .getByRole('textbox'),
+  ).toHaveValue('07:00')
+  await expect(
+    tasks.filter({ hasText: es.taskNames['salir-de-casa'] }).getByRole('textbox'),
+  ).toHaveValue('08:00')
 
   const { routines } = await readIndexedDB(page)
   expect(routines).toHaveLength(1)
@@ -96,14 +102,17 @@ test('sumar 5 minutos a una tarea persiste tras recargar', async ({ page }) => {
     .getByRole('listitem')
     .filter({ hasText: es.taskNames.despertarse })
   await row.getByRole('button', { name: es.timeMore }).click()
-  await expect(row).toContainText('07:05')
+  await expect(row.getByRole('textbox')).toHaveValue('07:05')
   await expect(page.getByText(es.saved, { exact: true })).toBeVisible()
 
   await page.reload()
   await unlockParentMode(page)
   await expect(
-    page.getByRole('listitem').filter({ hasText: es.taskNames.despertarse }),
-  ).toContainText('07:05')
+    page
+      .getByRole('listitem')
+      .filter({ hasText: es.taskNames.despertarse })
+      .getByRole('textbox'),
+  ).toHaveValue('07:05')
 
   const { routines } = await readIndexedDB(page)
   expect(routines[0].tasks[0].startMinutes).toBe(425)

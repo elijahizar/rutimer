@@ -34,8 +34,12 @@ test('aplicar la plantilla «Rutina de noche» crea la rutina de todos los días
     .getByRole('list', { name: es.routineTasksLabel })
     .getByRole('listitem')
   await expect(tasks).toHaveCount(6)
-  await expect(page.getByText('19:30')).toBeVisible()
-  await expect(page.getByText('21:00')).toBeVisible()
+  await expect(
+    tasks.filter({ hasText: es.taskNames.cenar }).getByRole('textbox'),
+  ).toHaveValue('19:30')
+  await expect(
+    tasks.filter({ hasText: es.taskNames['ir-a-dormir'] }).getByRole('textbox'),
+  ).toHaveValue('21:00')
 
   const { routines } = await readIndexedDB(page)
   expect(routines).toHaveLength(1)
@@ -63,12 +67,14 @@ test('crear una tarea personalizada (nombre libre + icono + hora) persiste', asy
     .getByRole('textbox', { name: es.addTaskNameLabel })
     .fill('Saltar la comba')
   // Hora por defecto: fin de la última tarea (08:00 + 5 min).
-  await expect(page.getByText('08:05')).toBeVisible()
+  await expect(
+    page.getByRole('textbox', { name: es.addTaskTimeLabel }),
+  ).toHaveValue('08:05')
   await page.getByRole('button', { name: es.addTaskSubmit, exact: true }).click()
 
   const row = taskRow(page, 'Saltar la comba')
   await expect(row).toBeVisible()
-  await expect(row).toContainText('08:05')
+  await expect(row.getByRole('textbox')).toHaveValue('08:05')
   await expect(page.getByText(es.saved, { exact: true })).toBeVisible()
 
   await page.reload()
@@ -156,7 +162,7 @@ test('una tarea que cae dentro del rango de otra avisa sin bloquear', async ({
   const row = taskRow(page, es.taskNames['lavarse-los-dientes'])
   await row.getByRole('button', { name: es.timeMore }).click()
 
-  await expect(row).toContainText('07:50')
+  await expect(row.getByRole('textbox')).toHaveValue('07:50')
   await expect(page.getByText(es.taskOverlaps)).toHaveCount(2)
   // No bloquea: la hora quedó aplicada.
   await expect(page.getByText(es.saved, { exact: true })).toBeVisible()
@@ -183,7 +189,7 @@ test('dos rutinas del mismo niño que se cruzan avisan en el listado', async ({
     .getByRole('button', { name: es.timeLess })
     .click({ clickCount: 142 })
 
-  await expect(row).toContainText('07:40')
+  await expect(row.getByRole('textbox')).toHaveValue('07:40')
   await expect(
     page.getByText(es.routineConflicts(es.templateNames['morning-school'])),
   ).toBeVisible()
