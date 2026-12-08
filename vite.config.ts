@@ -63,7 +63,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache total del shell: offline desde la primera carga.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wav}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

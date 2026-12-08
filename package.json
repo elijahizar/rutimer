@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:e2e": "npm run build && playwright test",
     "test:unit": "vitest run",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "gen:jingles": "node scripts/gen-jingles.mjs"
   },
   "dependencies": {
     "dexie": "^4.0.11",
