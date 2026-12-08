@@ -33,14 +33,41 @@ export class RutimerDB extends Dexie {
 export const db = new RutimerDB()
 
 /**
- * Carga los ajustes globales y crea la fila por defecto la primera vez.
- * Idempotente: seguro con el doble montaje de StrictMode.
+ * Lee los ajustes globales sin crearlos. La primera fila solo se escribe
+ * cuando el onboarding termina, para poder distinguir una instalación nueva.
  */
-export async function loadSettings(): Promise<Settings> {
-  const existing = await db.settings.get(SETTINGS_ID)
-  if (existing) return existing
+export async function getSettings(): Promise<Settings | undefined> {
+  return db.settings.get(SETTINGS_ID)
+}
 
-  const defaults: Settings = { id: SETTINGS_ID, ...DEFAULT_SETTINGS }
-  await db.settings.put(defaults)
-  return defaults
+export interface InitialFamilyInput {
+  pinHash: string
+  pinSalt: string
+  child: Child
+}
+
+/**
+ * Crea la configuración inicial y el primer perfil en una sola transacción:
+ * o queda todo guardado, o no se guarda nada (evita onboards a medias).
+ * Si ya existían ajustes del issue #1, conserva sus valores (p. ej. volúmenes).
+ */
+export async function createInitialFamily({
+  pinHash,
+  pinSalt,
+  child,
+}: InitialFamilyInput): Promise<Settings> {
+  return db.transaction('rw', db.settings, db.children, async () => {
+    const existing = await db.settings.get(SETTINGS_ID)
+    const settings: Settings = {
+      ...(existing ?? { id: SETTINGS_ID, ...DEFAULT_SETTINGS }),
+      id: SETTINGS_ID,
+      pinHash,
+      pinSalt,
+      lastChildId: child.id,
+    }
+
+    await db.settings.put(settings)
+    await db.children.put(child)
+    return settings
+  })
 }

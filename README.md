@@ -26,6 +26,7 @@ npm install
 | `npm run dev` | Servidor de desarrollo con HMR (el Service Worker no se registra en dev) |
 | `npm run build` | Typecheck (`tsc`) + build de producción en `dist/` (manifest + SW) |
 | `npm run preview` | Sirve `dist/` en `http://localhost:4173` para probar la PWA real |
+| `npm run test:e2e` | Build de producción + suite E2E (Playwright, Chromium) |
 | `npm run gen:icons` | Regenera los PNG de iconos desde `public/icons/icon.svg` |
 
 ## Probar la PWA
@@ -35,6 +36,17 @@ npm install
 3. **Instalable**: en Chrome, icono de instalar en la barra de URL (o DevTools → Application → Manifest).
 4. **Offline**: DevTools → Network → *Offline* → recarga. La app debe seguir funcionando (precache del shell completo).
 5. **Persistencia**: cambia un volumen en Modo Padre → recarga → el valor se conserva (IndexedDB, no localStorage).
+
+### E2E
+
+```bash
+npm run test:e2e
+```
+
+Playwright levanta el build de producción con `vite preview` y abre un
+contexto nuevo por test, así que cada prueba empieza con IndexedDB limpia.
+Cubre el onboarding, la persistencia del perfil, el PIN hasheado y el
+parental gate.
 
 ### Lighthouse
 
@@ -48,15 +60,19 @@ npx lighthouse http://localhost:4173 --view
 
 ```
 src/
-├── App.tsx              # Shell: cabecera + navegación Modo Padre ↔ Modo Niño
-├── components/          # ParentMode, ChildMode, Logo, ModeButton
-├── db/database.ts       # Dexie: children, routines, dayLogs, settings
-├── stores/settings.ts   # Zustand: ajustes cargados/persistidos en IndexedDB
+├── App.tsx              # Shell: boot, onboarding y navegación Modo Padre ↔ Modo Niño
+├── components/          # Onboarding, ParentGate, ParentMode, ChildMode, avatares…
+├── data/avatars.ts      # Biblioteca de 12 avatares SVG propios (IDs estables)
+├── db/database.ts        # Dexie: children, routines, dayLogs, settings
+├── lib/pin.ts           # SHA-256 + salt (crypto.subtle) para el PIN del padre
+├── stores/app.ts         # Zustand: ajustes, perfiles y sesión del gate
 ├── i18n/es.ts           # TODOS los textos de UI (única fuente)
 ├── types.ts             # Modelo de dominio (PRD §4)
 └── index.css            # Tailwind + tokens del tema cartoon (@theme)
+tests/e2e/               # Playwright: onboarding, persistencia y parental gate
 public/icons/            # icon.svg + PNG 192/512/maskable
 scripts/gen-icons.mjs    # Rasteriza los iconos con sharp
+playwright.config.ts     # E2E contra el build de producción (vite preview)
 vite.config.ts           # PWA (manifest + precache) y CSP estricta en build
 ```
 

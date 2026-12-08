@@ -74,7 +74,10 @@ export interface Volumes {
 
 export interface Settings {
   id: string
+  /** SHA-256 del PIN combinado con `pinSalt`; nunca se guarda el PIN en claro. */
   pinHash?: string
+  /** Salt aleatorio (hex) usado para calcular `pinHash`. */
+  pinSalt?: string
   ttsVoiceId?: string
   volumes: Volumes
   /** Minutos antes del fin de tarea para pre-avisos. */

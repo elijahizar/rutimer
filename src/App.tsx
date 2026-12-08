@@ -2,19 +2,52 @@ import { useEffect, useState } from 'react'
 import ChildMode from './components/ChildMode'
 import Logo from './components/Logo'
 import ModeButton from './components/ModeButton'
+import OnboardingFlow from './components/OnboardingFlow'
+import ParentGate from './components/ParentGate'
 import ParentMode from './components/ParentMode'
 import { es } from './i18n/es'
-import { useSettingsStore } from './stores/settings'
+import { useAppStore, type AppMode } from './stores/app'
 
-type Mode = 'parent' | 'child'
+function BootScreen() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-cream text-ink">
+      <Logo className="size-16 animate-float" />
+      <p className="font-bold text-ink/60">{es.bootLoading}</p>
+    </div>
+  )
+}
 
-export default function App() {
-  const [mode, setMode] = useState<Mode>('parent')
-  const initSettings = useSettingsStore((s) => s.init)
+function ErrorScreen() {
+  const init = useAppStore((state) => state.init)
 
-  useEffect(() => {
-    void initSettings()
-  }, [initSettings])
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-cream px-4 text-center text-ink">
+      <Logo className="size-16" />
+      <p className="font-bold text-ink/70">{es.bootError}</p>
+      <button
+        type="button"
+        onClick={() => void init()}
+        className="rounded-pill bg-grape px-6 py-3 font-extrabold text-white shadow-cartoon transition-transform active:scale-95"
+      >
+        {es.retry}
+      </button>
+    </div>
+  )
+}
+
+function AppShell() {
+  const mode = useAppStore((state) => state.mode)
+  const parentUnlocked = useAppStore((state) => state.parentUnlocked)
+  const selectMode = useAppStore((state) => state.selectMode)
+  const [gateOpen, setGateOpen] = useState(false)
+
+  const handleMode = (next: AppMode) => {
+    if (next === 'parent' && !parentUnlocked) {
+      setGateOpen(true)
+      return
+    }
+    selectMode(next)
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-cream text-ink">
@@ -28,10 +61,16 @@ export default function App() {
         </div>
 
         <nav className="flex gap-2" aria-label={es.navModes}>
-          <ModeButton active={mode === 'parent'} onClick={() => setMode('parent')}>
+          <ModeButton
+            active={mode === 'parent'}
+            onClick={() => handleMode('parent')}
+          >
             {es.modeParent}
           </ModeButton>
-          <ModeButton active={mode === 'child'} onClick={() => setMode('child')}>
+          <ModeButton
+            active={mode === 'child'}
+            onClick={() => handleMode('child')}
+          >
             {es.modeChild}
           </ModeButton>
         </nav>
@@ -42,6 +81,28 @@ export default function App() {
           {mode === 'parent' ? <ParentMode /> : <ChildMode />}
         </div>
       </main>
+
+      {gateOpen && (
+        <ParentGate
+          onCancel={() => setGateOpen(false)}
+          onUnlocked={() => setGateOpen(false)}
+        />
+      )}
     </div>
   )
+}
+
+export default function App() {
+  const status = useAppStore((state) => state.status)
+  const init = useAppStore((state) => state.init)
+
+  useEffect(() => {
+    void init()
+  }, [init])
+
+  if (status === 'loading') return <BootScreen />
+  if (status === 'error') return <ErrorScreen />
+  if (status === 'onboarding') return <OnboardingFlow />
+
+  return <AppShell />
 }
