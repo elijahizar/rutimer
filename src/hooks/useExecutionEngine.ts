@@ -77,7 +77,8 @@ export function useExecutionEngine(childId: string | undefined): EngineSnapshot 
   const activeStartedAt = snapshot.active?.startedAtMs
 
   // Estado serializable: al resolverse una rutina activa se asegura el
-  // DayLog del día (idempotente); la recarga restaura la sesión.
+  // DayLog del día (idempotente) y se anota cuándo lo observó esta sesión
+  // (separa `missed` con ventana viva de `untracked`); la recarga restaura.
   useEffect(() => {
     if (!childId || activeRoutineId === undefined || activeDayOffset === undefined) {
       return
@@ -87,6 +88,7 @@ export function useExecutionEngine(childId: string | undefined): EngineSnapshot 
       dateKey(Date.now(), activeDayOffset),
       activeRoutineId,
       activeStartedAt ?? Date.now(),
+      Date.now(),
     )
   }, [childId, activeRoutineId, activeDayOffset, activeStartedAt, ensureDayLog])
 

@@ -4,9 +4,17 @@ import { getTaskIconId, getTaskSuggestedMinutes } from '../data/tasks'
 import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
+import type { MarkStatus } from '../lib/completion'
 import { normalizeRoutine } from '../lib/routines'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
-import type { Child, DayLog, Routine, Settings, Volumes } from '../types'
+import type {
+  Child,
+  DayLog,
+  DayLogEntry,
+  Routine,
+  Settings,
+  Volumes,
+} from '../types'
 
 export type AppStatus = 'loading' | 'onboarding' | 'ready' | 'error'
 export type AppMode = 'parent' | 'child'
@@ -29,6 +37,13 @@ interface AppState {
   settings: Settings | null
   children: Child[]
   routines: Routine[]
+  /** Registro del día del niño con rutina activa (null en idle/carga). */
+  dayLog: DayLog | null
+  /**
+   * Cuándo observó esta sesión la rutina activa por primera vez (memoria,
+   * no se persiste): separa `missed` con ventana viva de `untracked`.
+   */
+  activeRoutineSeenAt: number | null
   status: AppStatus
   mode: AppMode
   /** Desbloqueo de sesión: nunca se persiste en IndexedDB. */
@@ -49,15 +64,25 @@ interface AppState {
   reorderRoutineTasks: (routineId: string, orderedTaskIds: string[]) => Promise<void>
   deleteRoutine: (routineId: string) => Promise<void>
   /**
-   * Crea (si no existe) el `DayLog` del día al resolverse una rutina activa.
-   * Idempotente: la recarga a mitad de rutina no duplica ni reescribe.
+   * Crea (si no existe) el `DayLog` del día al resolverse una rutina activa
+   * y lo expone en estado. Idempotente: la recarga a mitad de rutina no
+   * duplica ni reescribe. `seenAt` anota cuándo esta sesión la observó.
    */
   ensureDayLog: (
     childId: string,
     date: string,
     routineId: string,
     startedAt: number,
+    seenAt: number,
   ) => Promise<void>
+  /** Marca «¡Hecho!» de una tarea: append optimista + put inmediato. */
+  markTask: (
+    taskId: string,
+    status: MarkStatus,
+    markedAt: number,
+  ) => Promise<void>
+  /** Añade entradas `missed` inferidas (idempotente por tarea). */
+  applyMissedEntries: (entries: DayLogEntry[]) => Promise<void>
   selectMode: (mode: AppMode) => void
   unlockParent: (pin: string) => Promise<boolean>
 }
@@ -76,6 +101,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   settings: null,
   children: [],
   routines: [],
+  dayLog: null,
+  activeRoutineSeenAt: null,
   status: 'loading',
   mode: 'child',
   parentUnlocked: false,
@@ -411,20 +438,62 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  ensureDayLog: async (childId, date, routineId, startedAt) => {
+  ensureDayLog: async (childId, date, routineId, startedAt, seenAt) => {
     const id = `${childId}:${date}`
     try {
-      const existing = await db.dayLogs.get(id)
-      if (existing) return
-      const log: DayLog = {
-        id,
-        childId,
-        date,
-        routineId,
-        entries: [],
-        session: { startedAt },
+      let log = await db.dayLogs.get(id)
+      if (!log) {
+        log = {
+          id,
+          childId,
+          date,
+          routineId,
+          entries: [],
+          session: { startedAt },
+        }
+        await db.dayLogs.put(log)
+        set({ savedAt: Date.now() })
       }
-      await db.dayLogs.put(log)
+      set({ dayLog: log, activeRoutineSeenAt: seenAt })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  markTask: async (taskId, status, markedAt) => {
+    const log = get().dayLog
+    if (!log || log.entries.some((entry) => entry.taskId === taskId)) return
+
+    const entry: DayLogEntry = {
+      taskId,
+      status,
+      markedAt,
+      untracked: false,
+      starsAwarded: status === 'on_time' ? 1 : 0,
+    }
+    const next: DayLog = { ...log, entries: [...log.entries, entry] }
+    set({ dayLog: next })
+
+    try {
+      await db.dayLogs.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  applyMissedEntries: async (entries) => {
+    const log = get().dayLog
+    if (!log || entries.length === 0) return
+    const known = new Set(log.entries.map((entry) => entry.taskId))
+    const fresh = entries.filter((entry) => !known.has(entry.taskId))
+    if (fresh.length === 0) return
+
+    const next: DayLog = { ...log, entries: [...log.entries, ...fresh] }
+    set({ dayLog: next })
+
+    try {
+      await db.dayLogs.put(next)
       set({ savedAt: Date.now() })
     } catch {
       set({ status: 'error' })
