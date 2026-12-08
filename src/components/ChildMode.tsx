@@ -1,6 +1,70 @@
+import { useExecutionEngine } from '../hooks/useExecutionEngine'
 import { es } from '../i18n/es'
+import { formatCountdown, minutesSinceMidnight } from '../lib/engine'
 import { useAppStore } from '../stores/app'
+import type { RoutineTask } from '../types'
 import Avatar from './Avatar'
+import TaskIcon from './TaskIcon'
+import { formatMinutes } from './TimePicker'
+
+interface CountdownRingProps {
+  remainingMs: number
+  /** Longitud total de la ventana: la fracción restante dibuja el anillo. */
+  totalMs: number
+  label: string
+}
+
+/** Cuenta atrás circular mm:ss a 1 Hz (el `now` del motor redibuja cada tick). */
+function CountdownRing({ remainingMs, totalMs, label }: CountdownRingProps) {
+  const radius = 88
+  const circumference = 2 * Math.PI * radius
+  const fraction =
+    totalMs > 0 ? Math.min(1, Math.max(0, remainingMs / totalMs)) : 0
+
+  return (
+    <div className="relative mx-auto size-52" role="timer" aria-label={label}>
+      <svg viewBox="0 0 200 200" aria-hidden="true" className="size-full">
+        <circle
+          cx="100"
+          cy="100"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="14"
+          className="text-grape/10"
+        />
+        <circle
+          cx="100"
+          cy="100"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - fraction)}
+          transform="rotate(-90 100 100)"
+          className="text-mint"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-4xl font-black tabular-nums text-grape">
+        {formatCountdown(remainingMs)}
+      </span>
+    </div>
+  )
+}
+
+function TaskHeadline({ task }: { task: RoutineTask }) {
+  return (
+    <>
+      <TaskIcon
+        iconId={task.iconId}
+        className="mx-auto mt-4 w-[40vw] text-grape"
+      />
+      <h3 className="mt-2 text-3xl font-black text-ink">{task.name}</h3>
+    </>
+  )
+}
 
 export default function ChildMode() {
   const settings = useAppStore((state) => state.settings)
@@ -8,39 +72,81 @@ export default function ChildMode() {
   const child =
     children.find((profile) => profile.id === settings?.lastChildId) ??
     children[0]
+  const engine = useExecutionEngine(child?.id)
+
+  if (!child) {
+    return (
+      <section className="rounded-card bg-white p-6 text-center shadow-cartoon sm:p-10">
+        <h2 className="text-3xl font-black text-grape">{es.childTitle}</h2>
+      </section>
+    )
+  }
+
+  const { active, currentTask, nextTask, nextRoutineToday } = engine
 
   return (
-    <section className="rounded-card bg-white p-6 text-center shadow-cartoon sm:p-10">
-      {child ? (
-        <Avatar
-          avatarId={child.avatarId}
-          className="mx-auto size-32 animate-float"
-        />
-      ) : (
-        <div className="mx-auto flex size-28 items-center justify-center rounded-blob bg-sun/60">
-          <svg
-            viewBox="0 0 64 64"
-            className="size-16 animate-float"
-            aria-hidden="true"
-          >
-            <path
-              d="M32 4l7.4 17.3L58 24 44 36.4 47.6 56 32 45.6 16.4 56l3.6-19.6L6 24l18.6-2.7z"
-              fill="#FFD84D"
-              stroke="#E8A400"
-              strokeWidth="3"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-      )}
+    <section className="rounded-card bg-white p-6 text-center shadow-cartoon sm:p-8">
+      <div className="flex items-center justify-center gap-3">
+        <Avatar avatarId={child.avatarId} className="size-16 animate-float" />
+        <h2 className="text-3xl font-black text-grape">
+          {es.childHello(child.name)}
+        </h2>
+      </div>
 
-      <h2 className="mt-5 text-3xl font-black text-grape">
-        {child ? es.childHello(child.name) : es.childTitle}
-      </h2>
-      <p className="mt-2 font-semibold text-ink/70">{es.childIntro}</p>
-      <p className="mt-4 inline-block rounded-pill bg-mint/20 px-4 py-2 font-extrabold text-mint">
-        {es.childSoon}
-      </p>
+      {currentTask ? (
+        <div className="mt-2">
+          <TaskHeadline task={currentTask.task} />
+          <p
+            className="mt-1 text-xl font-bold tabular-nums text-ink/70"
+            aria-label={es.childTaskTime(currentTask.task.name)}
+          >
+            {es.childTaskTimeRange(
+              formatMinutes(minutesSinceMidnight(currentTask.startMs)),
+              formatMinutes(minutesSinceMidnight(currentTask.endMs)),
+            )}
+          </p>
+          <div className="mt-4">
+            <CountdownRing
+              remainingMs={currentTask.remainingMs}
+              totalMs={currentTask.endMs - currentTask.startMs}
+              label={es.childCountdownLabel}
+            />
+          </div>
+          <div
+            role="progressbar"
+            aria-label={es.childProgressLabel(currentTask.task.name)}
+            className="mt-4 h-4 overflow-hidden rounded-pill bg-grape/10"
+          >
+            <div
+              className="h-full rounded-pill bg-mint"
+              style={{
+                width: `${Math.round(currentTask.progress * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      ) : active && nextTask ? (
+        <div className="mt-2">
+          <p className="mt-4 font-extrabold text-mint">{es.childUpNext}</p>
+          <TaskHeadline task={nextTask.task} />
+          <p className="mt-2 inline-block rounded-pill bg-sun/30 px-4 py-2 font-extrabold tabular-nums text-ink">
+            {es.childStartsIn(formatCountdown(nextTask.startsInMs))}
+          </p>
+        </div>
+      ) : active ? (
+        // Gracia posterior: la rutina de hoy ya no tiene tareas por venir.
+        <p className="mt-6 inline-block rounded-pill bg-mint/20 px-4 py-2 font-extrabold text-mint">
+          {es.childRoutineDone}
+        </p>
+      ) : (
+        <p className="mt-6 inline-block rounded-pill bg-grape/10 px-4 py-2 font-extrabold text-grape">
+          {nextRoutineToday
+            ? es.childNextRoutine(
+                formatMinutes(minutesSinceMidnight(nextRoutineToday.startsAtMs)),
+              )
+            : es.childNoRoutineNow}
+        </p>
+      )}
     </section>
   )
 }

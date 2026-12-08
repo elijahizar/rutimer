@@ -171,10 +171,16 @@ export const es = {
   } satisfies Record<TaskLibraryId, string>,
 
   childTitle: 'Modo Niño',
-  childIntro:
-    'Aquí verás tu rutina con tareas, cuenta atrás y estrellas. Todavía en construcción: llegará en las próximas entregas.',
   childHello: (name: string) => `¡Hola, ${name}!`,
-  childSoon: '¡Las estrellas están de camino!',
+  childTaskTime: (taskName: string) => `Horario de ${taskName}`,
+  childTaskTimeRange: (start: string, end: string) => `${start} – ${end}`,
+  childCountdownLabel: 'Tiempo restante',
+  childProgressLabel: (taskName: string) => `Progreso de ${taskName}`,
+  childUpNext: '¡Prepárate! Viene:',
+  childStartsIn: (countdown: string) => `Empieza en ${countdown}`,
+  childRoutineDone: '¡Rutina terminada! A descansar.',
+  childNoRoutineNow: 'Ahora no toca ninguna rutina.',
+  childNextRoutine: (time: string) => `Tu próxima rutina: ${time}`,
 } as const
 
 export type Texts = typeof es
