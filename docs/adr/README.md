@@ -7,6 +7,7 @@ Decisiones arquitectónicas de Rutimer, en formato ADR (Architecture Decision Re
 | [0001](0001-base-local-first-pwa.md) | Base local-first: PWA estática con IndexedDB | Aceptado | 2026-12-08 |
 | [0002](0002-onboarding-pin-parental-gate.md) | Onboarding, PIN del padre y gate de sesión | Aceptado | 2026-12-08 |
 | [0003](0003-task-library-template-snapshot.md) | Biblioteca de tareas, plantilla «Mañana colegio» y snapshot al aplicar | Aceptado | 2026-12-08 |
+| [0004](0004-execution-engine-system-clock.md) | ExecutionEngine anclado al reloj del sistema | Aceptado | 2026-12-08 |
 
 ## Cuándo escribir un ADR
 
