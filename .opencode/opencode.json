@@ -1,14 +1,99 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "permissions": [
-    { "action": "read", "resource": "*", "effect": "allow" },
-    { "action": "glob", "resource": "*", "effect": "allow" },
-    { "action": "grep", "resource": "*", "effect": "allow" },
-    { "action": "list", "resource": "*", "effect": "allow" },
-    { "action": "edit", "resource": "*", "effect": "allow" },
-    { "action": "write", "resource": "*", "effect": "allow" },
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "git tag && *", "effect": "deny" },
-    { "action": "shell", "resource": "git push *", "effect": "deny" }
-  ]
+  // Permisos del proyecto. Autocontenido: replica las reglas del config
+  // global y añade lo necesario para el workflow por issue (editar código,
+  // build/preview, tests, commit y push a main). rm y comandos que pueden
+  // escribir/borrar siguen preguntando.
+  "permission": {
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny"
+    },
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "edit": "allow",
+    "write": "allow",
+    "external_directory": {
+      "*": "ask"
+    },
+    "task": {
+      "explore": "allow",
+      "*": "ask"
+    },
+    "webfetch": "deny",
+    "websearch": "deny",
+    "bash": {
+      "*": "ask",
+
+      // lectura
+      "pwd": "allow",
+      "ls": "allow",
+      "ls *": "allow",
+      "cat": "allow",
+      "cat *": "allow",
+      "head": "allow",
+      "head *": "allow",
+      "tail": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "file *": "allow",
+      "stat *": "allow",
+      "tree *": "allow",
+      "grep *": "allow",
+      "rg *": "allow",
+      "sort *": "allow",
+      "cut *": "allow",
+      "diff *": "allow",
+      "jq *": "allow",
+      "which *": "allow",
+      "whereis *": "allow",
+
+      // git (lectura)
+      "git status": "allow",
+      "git status *": "allow",
+      "git diff": "allow",
+      "git diff *": "allow",
+      "git log": "allow",
+      "git log *": "allow",
+      "git show *": "allow",
+      "git blame *": "allow",
+      "git remote -v": "allow",
+      "git rev-parse *": "allow",
+
+      // git (workflow de issues); push acotado: force-push cae en "ask"
+      "git add": "allow",
+      "git add *": "allow",
+      "git commit": "allow",
+      "git commit *": "allow",
+      "git push": "allow",
+      "git push origin *": "allow",
+
+      // npm / tests
+      "npm *": "allow",
+      "npx *": "allow",
+
+      // comandos que pueden escribir/borrar siguen preguntando
+      "find *": "ask",
+      "sed *": "ask",
+      "awk *": "ask",
+
+      // flags de escritura a archivo y redirección
+      "sort * -o*": "ask",
+      "sort -o*": "ask",
+      "sort *--output*": "ask",
+      "tree * -o*": "ask",
+      "tree -o*": "ask",
+      "rg *--pre*": "ask",
+      "git * --output*": "ask",
+      "git *--output*": "ask",
+      ">*": "ask",
+
+      "*.env*": "deny",
+      "**/.env*": "deny"
+    }
+  }
 }
