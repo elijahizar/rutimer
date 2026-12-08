@@ -30,7 +30,14 @@ function strictCsp(): Plugin {
   }
 }
 
+/**
+ * GitHub Pages sirve bajo `/rutimer/`: el build de Pages necesita esa base
+ * (env `GITHUB_PAGES=true` en el workflow); local/E2E siguen en `/`.
+ */
+const BASE = process.env.GITHUB_PAGES === 'true' ? '/rutimer/' : '/'
+
 export default defineConfig({
+  base: BASE,
   plugins: [
     react(),
     tailwindcss(),
@@ -45,8 +52,8 @@ export default defineConfig({
         dir: 'ltr',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/',
-        scope: '/',
+        start_url: BASE,
+        scope: BASE,
         background_color: '#FFF6E9',
         theme_color: '#7C5CFF',
         categories: ['education', 'kids', 'utilities'],

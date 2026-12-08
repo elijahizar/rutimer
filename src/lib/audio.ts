@@ -52,7 +52,8 @@ const jingleCache = new Map<JingleId, Promise<AudioBuffer | null>>()
 function loadJingle(ctx: AudioContext, id: JingleId): Promise<AudioBuffer | null> {
   const cached = jingleCache.get(id)
   if (cached) return cached
-  const pending = fetch(`/audio/${id}.wav`)
+  // `BASE_URL` respeta la base del deploy (GitHub Pages sirve bajo /rutimer/).
+  const pending = fetch(`${import.meta.env.BASE_URL}audio/${id}.wav`)
     .then((response) => {
       if (!response.ok) throw new Error(`jingle-${id}`)
       return response.arrayBuffer()
