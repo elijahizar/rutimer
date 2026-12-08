@@ -16,6 +16,14 @@ export interface OnboardingInput {
   avatarId: AvatarId
 }
 
+/** Datos de una tarea nueva; el store genera `id` y fija `useTTS`. */
+export interface NewRoutineTask {
+  name: string
+  iconId: string
+  startMinutes: number
+  durationMinutes: number
+}
+
 interface AppState {
   settings: Settings | null
   children: Child[]
@@ -32,6 +40,11 @@ interface AppState {
   applyTemplate: (templateId: string, childId: string) => Promise<void>
   setRoutineDays: (routineId: string, days: number[]) => Promise<void>
   setTaskStart: (routineId: string, taskId: string, minutes: number) => Promise<void>
+  addRoutineTask: (routineId: string, task: NewRoutineTask) => Promise<void>
+  removeRoutineTask: (routineId: string, taskId: string) => Promise<void>
+  renameRoutineTask: (routineId: string, taskId: string, name: string) => Promise<void>
+  reorderRoutineTasks: (routineId: string, orderedTaskIds: string[]) => Promise<void>
+  deleteRoutine: (routineId: string) => Promise<void>
   selectMode: (mode: AppMode) => void
   unlockParent: (pin: string) => Promise<boolean>
 }
@@ -224,6 +237,118 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     try {
       await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  addRoutineTask: async (routineId, input) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const name = input.name.trim()
+    if (!name) return
+
+    const next: Routine = {
+      ...routine,
+      tasks: [
+        ...routine.tasks,
+        {
+          id: crypto.randomUUID(),
+          name,
+          iconId: input.iconId,
+          startMinutes: Math.max(0, Math.min(1439, Math.round(input.startMinutes))),
+          durationMinutes: Math.max(1, Math.round(input.durationMinutes)),
+          useTTS: true,
+        },
+      ],
+    }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  removeRoutineTask: async (routineId, taskId) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const next: Routine = {
+      ...routine,
+      tasks: routine.tasks.filter((task) => task.id !== taskId),
+    }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  renameRoutineTask: async (routineId, taskId, name) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const trimmed = name.trim()
+    if (!trimmed) return
+
+    const next: Routine = {
+      ...routine,
+      tasks: routine.tasks.map((task) =>
+        task.id === taskId ? { ...task, name: trimmed } : task,
+      ),
+    }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  reorderRoutineTasks: async (routineId, orderedTaskIds) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const byId = new Map(routine.tasks.map((task) => [task.id, task]))
+    const reordered = orderedTaskIds
+      .map((id) => byId.get(id))
+      .filter((task): task is Routine['tasks'][number] => task !== undefined)
+    // Solo acepta permutaciones completas: ni duplicados ni ids desconocidos.
+    if (reordered.length !== routine.tasks.length) return
+
+    const next: Routine = { ...routine, tasks: reordered }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  deleteRoutine: async (routineId) => {
+    const current = get().routines
+    if (!current.some((r) => r.id === routineId)) return
+
+    set({ routines: current.filter((r) => r.id !== routineId) })
+
+    try {
+      await db.routines.delete(routineId)
       set({ savedAt: Date.now() })
     } catch {
       set({ status: 'error' })
