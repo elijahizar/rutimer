@@ -63,7 +63,8 @@ test('aplicar plantilla desde setup limpio crea la rutina activa', async ({
 test('biblioteca de tareas ofrece al menos 25 tareas', async ({ page }) => {
   await completeOnboarding(page)
 
-  await page.locator('summary').click()
+  // El resumen de la biblioteca (hay más <details> desde la issue #8).
+  await page.getByText(es.libraryTitle).click()
   const items = page
     .getByRole('list', { name: es.libraryTitle })
     .getByRole('listitem')

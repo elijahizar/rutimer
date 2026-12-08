@@ -45,7 +45,7 @@ export interface StoredDayLog {
   date: string
   routineId: string
   entries: Array<Record<string, unknown>>
-  session: { startedAt: number; pausedAt?: number; resumedAt?: number }
+  session: { startedAt: number; pausedAt?: number; resumedAt?: number; pausedMs?: number }
 }
 
 /** Completa el onboarding desde una IndexedDB limpia; deja la app en Modo Padre. */
