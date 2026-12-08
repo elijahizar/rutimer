@@ -46,7 +46,10 @@ npm run test:e2e
 Playwright levanta el build de producción con `vite preview` y abre un
 contexto nuevo por test, así que cada prueba empieza con IndexedDB limpia.
 Cubre el onboarding, la persistencia del perfil, el PIN hasheado y el
-parental gate.
+parental gate (`onboarding.spec.ts`), además de la plantilla «Mañana
+colegio»: rutina activa con 8 tareas, biblioteca ≥ 25 tareas, edición de
+días/horas con persistencia tras recargar y no duplicar plantillas
+(`routine-template.spec.ts`).
 
 ### Lighthouse
 
@@ -63,13 +66,15 @@ src/
 ├── App.tsx              # Shell: boot, onboarding y navegación Modo Padre ↔ Modo Niño
 ├── components/          # Onboarding, ParentGate, ParentMode, ChildMode, avatares…
 ├── data/avatars.ts      # Biblioteca de 12 avatares SVG propios (IDs estables)
+├── data/tasks.ts        # Biblioteca de 28 tareas (icono + duración sugerida)
+├── data/templates.ts    # Plantilla «Mañana colegio» (07:00–08:00, L–V)
 ├── db/database.ts        # Dexie: children, routines, dayLogs, settings
 ├── lib/pin.ts           # SHA-256 + salt (crypto.subtle) para el PIN del padre
-├── stores/app.ts         # Zustand: ajustes, perfiles y sesión del gate
+├── stores/app.ts         # Zustand: ajustes, perfiles, rutinas y sesión del gate
 ├── i18n/es.ts           # TODOS los textos de UI (única fuente)
 ├── types.ts             # Modelo de dominio (PRD §4)
 └── index.css            # Tailwind + tokens del tema cartoon (@theme)
-tests/e2e/               # Playwright: onboarding, persistencia y parental gate
+tests/e2e/               # Playwright: onboarding, plantilla de rutina y persistencia
 public/icons/            # icon.svg + PNG 192/512/maskable
 scripts/gen-icons.mjs    # Rasteriza los iconos con sharp
 playwright.config.ts     # E2E contra el build de producción (vite preview)
