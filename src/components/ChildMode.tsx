@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { useExecutionEngine } from '../hooks/useExecutionEngine'
+import { useSignals } from '../hooks/useSignals'
 import { es } from '../i18n/es'
 import { formatCountdown, minutesSinceMidnight } from '../lib/engine'
 import { useAppStore } from '../stores/app'
-import type { RoutineTask } from '../types'
+import { DEFAULT_SETTINGS, type RoutineTask } from '../types'
 import Avatar from './Avatar'
 import TaskIcon from './TaskIcon'
 import { formatMinutes } from './TimePicker'
@@ -12,17 +14,23 @@ interface CountdownRingProps {
   /** Longitud total de la ventana: la fracción restante dibuja el anillo. */
   totalMs: number
   label: string
+  /** Pre-aviso: pulso visible aunque el dispositivo esté silenciado (US-5). */
+  flashing?: boolean
 }
 
 /** Cuenta atrás circular mm:ss a 1 Hz (el `now` del motor redibuja cada tick). */
-function CountdownRing({ remainingMs, totalMs, label }: CountdownRingProps) {
+function CountdownRing({ remainingMs, totalMs, label, flashing }: CountdownRingProps) {
   const radius = 88
   const circumference = 2 * Math.PI * radius
   const fraction =
     totalMs > 0 ? Math.min(1, Math.max(0, remainingMs / totalMs)) : 0
 
   return (
-    <div className="relative mx-auto size-52" role="timer" aria-label={label}>
+    <div
+      className={`relative mx-auto size-52${flashing ? ' animate-flash' : ''}`}
+      role="timer"
+      aria-label={label}
+    >
       <svg viewBox="0 0 200 200" aria-hidden="true" className="size-full">
         <circle
           cx="100"
@@ -73,6 +81,21 @@ export default function ChildMode() {
     children.find((profile) => profile.id === settings?.lastChildId) ??
     children[0]
   const engine = useExecutionEngine(child?.id)
+  const pulse = useSignals(engine, {
+    volumes: settings?.volumes ?? DEFAULT_SETTINGS.volumes,
+    ttsVoiceId: settings?.ttsVoiceId,
+    warningsMin: settings?.warningsMin ?? DEFAULT_SETTINGS.warningsMin,
+  })
+
+  // Relance visual del pre-aviso: el anillo pulsa unos instantes aunque el
+  // audio no pueda sonar (volumen 0, OS silenciado o TTS bloqueado).
+  const [flashing, setFlashing] = useState(false)
+  useEffect(() => {
+    if (pulse.kind !== 'warning') return
+    setFlashing(true)
+    const timer = setTimeout(() => setFlashing(false), 2000)
+    return () => clearTimeout(timer)
+  }, [pulse.seq, pulse.kind])
 
   if (!child) {
     return (
@@ -94,7 +117,8 @@ export default function ChildMode() {
       </div>
 
       {currentTask ? (
-        <div className="mt-2">
+        // `key` por tarea: cada transición relanza la animación de entrada.
+        <div key={currentTask.task.id} className="mt-2 animate-pop">
           <TaskHeadline task={currentTask.task} />
           <p
             className="mt-1 text-xl font-bold tabular-nums text-ink/70"
@@ -110,6 +134,7 @@ export default function ChildMode() {
               remainingMs={currentTask.remainingMs}
               totalMs={currentTask.endMs - currentTask.startMs}
               label={es.childCountdownLabel}
+              flashing={flashing}
             />
           </div>
           <div

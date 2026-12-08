@@ -42,6 +42,8 @@ export interface TaskEndSignal {
 
 export type Signal = TaskStartSignal | WarningSignal | TaskEndSignal
 
+export type SignalKind = Signal['kind']
+
 export interface DetectionResult {
   signals: Signal[]
   /**
