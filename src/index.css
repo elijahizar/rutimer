@@ -25,9 +25,9 @@
   --animate-pop: pop 0.35s var(--ease-spring);
   --animate-float: float 3s ease-in-out infinite;
   --animate-flash: flash 0.45s ease-in-out 4;
-  /* Entrada de tarea: overshoot desde 1.06 — el icono nunca baja de su
-     tamaño (AC US-5: icono ≥ 40 % del ancho SIEMPRE). */
-  --animate-enter: enter 0.4s var(--ease-spring);
+  /* Entrada de tarea: desde 1.06 con ease-out (sin rebote por debajo de 1:
+     el icono nunca baja de su tamaño, AC US-5: icono ≥ 40 % SIEMPRE). */
+  --animate-enter: enter 0.4s ease-out;
 
   @keyframes pop {
     0% {
