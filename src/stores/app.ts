@@ -38,6 +38,8 @@ interface AppState {
   init: () => Promise<void>
   completeOnboarding: (input: OnboardingInput) => Promise<void>
   setVolume: (kind: keyof Volumes, value: number) => Promise<void>
+  setVoiceId: (voiceId: string) => Promise<void>
+  setWarnings: (warningsMin: number[]) => Promise<void>
   applyTemplate: (templateId: string, childId: string) => Promise<void>
   setRoutineDays: (routineId: string, days: number[]) => Promise<void>
   setTaskStart: (routineId: string, taskId: string, minutes: number) => Promise<void>
@@ -171,6 +173,42 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     // Actualización optimista: la UI responde al instante.
+    set({ settings: next })
+
+    try {
+      await db.settings.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setVoiceId: async (voiceId) => {
+    const current = get().settings
+    if (!current) return
+
+    const next: Settings = { ...current, ttsVoiceId: voiceId }
+    set({ settings: next })
+
+    try {
+      await db.settings.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setWarnings: async (warningsMin) => {
+    const current = get().settings
+    if (!current) return
+
+    // Enteros 0–60 (0 = aviso apagado), orden establecido por la UI.
+    const next: Settings = {
+      ...current,
+      warningsMin: warningsMin.map((minutes) =>
+        Math.max(0, Math.min(60, Math.round(minutes))),
+      ),
+    }
     set({ settings: next })
 
     try {

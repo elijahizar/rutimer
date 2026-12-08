@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TASK_LIBRARY } from '../data/tasks'
 import { TEMPLATES } from '../data/templates'
+import { speak } from '../lib/audio'
 import { findRoutineConflicts } from '../lib/routines'
+import { pickDefaultVoice, type VoiceLike } from '../lib/voices'
+import { useSpanishVoices } from '../hooks/useVoices'
 import { es } from '../i18n/es'
 import { useAppStore } from '../stores/app'
 import Avatar from './Avatar'
@@ -42,6 +45,125 @@ function toggleDay(days: number[], day: number): number[] {
     : [...days, day].sort((a, b) => a - b)
 }
 
+interface VoiceRowProps {
+  voices: VoiceLike[]
+  selected: string
+  disabled: boolean
+  onSelect: (voiceURI: string) => void
+  onTest: () => void
+}
+
+/** Selector de voz `es-*` con «Probar»; sin voces, aviso de degradación (PRD §3). */
+function VoiceRow({ voices, selected, disabled, onSelect, onTest }: VoiceRowProps) {
+  if (voices.length === 0) {
+    return (
+      <div>
+        <span className="text-sm font-bold text-ink/70">
+          {es.voiceSelectorLabel}
+        </span>
+        <p className="mt-1 text-sm font-bold text-coral">{es.voiceNone}</p>
+        <p className="mt-1 text-xs font-semibold text-ink/55">
+          {es.voiceNoneHint}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <label className="block">
+      <span className="text-sm font-bold text-ink/70">
+        {es.voiceSelectorLabel}
+      </span>
+      <div className="mt-2 flex gap-2">
+        <select
+          id="voice-select"
+          value={selected}
+          disabled={disabled}
+          onChange={(event) => onSelect(event.currentTarget.value)}
+          className="min-w-0 flex-1 cursor-pointer rounded-pill border-2 border-grape/20 bg-white px-4 py-2 font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {voices.map((voice) => (
+            <option key={voice.voiceURI} value={voice.voiceURI}>
+              {`${voice.name} (${voice.lang})`}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onTest}
+          className="rounded-pill bg-grape px-4 py-2 font-extrabold text-white shadow-cartoon transition-transform hover:bg-grape-deep active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {es.voiceTest}
+        </button>
+      </div>
+    </label>
+  )
+}
+
+interface WarningsRowProps {
+  values: number[]
+  disabled: boolean
+  onChange: (values: number[]) => void
+}
+
+/** Pre-avisos configurables (por defecto 5 y 1 min; 0 = apagado). */
+function WarningsRow({ values, disabled, onChange }: WarningsRowProps) {
+  const step = (index: number, delta: number) =>
+    onChange(
+      values.map((minutes, i) =>
+        i === index
+          ? Math.max(0, Math.min(30, minutes + delta))
+          : minutes,
+      ),
+    )
+
+  return (
+    <div>
+      <span className="text-sm font-bold text-ink/70">{es.warningsTitle}</span>
+      <div className="mt-2 grid gap-2">
+        {values.map((minutes, index) => (
+          <div
+            key={index}
+            className="flex items-center justify-between gap-2 rounded-blob bg-white p-2 shadow-cartoon"
+          >
+            <span className="pl-2 text-sm font-extrabold text-grape">
+              {es.warningSlotLabel(index + 1)}
+            </span>
+            <span
+              className={`text-sm font-bold tabular-nums ${
+                minutes === 0 ? 'text-ink/40' : 'text-ink/70'
+              }`}
+            >
+              {minutes === 0 ? es.warningOff : es.warningMinutesLabel(minutes)}
+            </span>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                aria-label={es.warningLess}
+                disabled={disabled}
+                onClick={() => step(index, -1)}
+                className="size-9 rounded-pill bg-cream text-lg font-black text-grape transition-transform hover:bg-grape/10 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {es.timeLessGlyph}
+              </button>
+              <button
+                type="button"
+                aria-label={es.warningMore}
+                disabled={disabled}
+                onClick={() => step(index, 1)}
+                className="size-9 rounded-pill bg-cream text-lg font-black text-grape transition-transform hover:bg-grape/10 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {es.timeMoreGlyph}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function ParentMode() {
   const settings = useAppStore((state) => state.settings)
   const children = useAppStore((state) => state.children)
@@ -49,6 +171,8 @@ export default function ParentMode() {
   const status = useAppStore((state) => state.status)
   const savedAt = useAppStore((state) => state.savedAt)
   const setVolume = useAppStore((state) => state.setVolume)
+  const setVoiceId = useAppStore((state) => state.setVoiceId)
+  const setWarnings = useAppStore((state) => state.setWarnings)
   const applyTemplate = useAppStore((state) => state.applyTemplate)
   const setRoutineDays = useAppStore((state) => state.setRoutineDays)
   const setTaskStart = useAppStore((state) => state.setTaskStart)
@@ -60,6 +184,11 @@ export default function ParentMode() {
   const [showSaved, setShowSaved] = useState(false)
 
   const conflicts = useMemo(() => findRoutineConflicts(routines), [routines])
+  const voices = useSpanishVoices()
+
+  // Voz activa: la elegida o la primera es-* local del dispositivo (PRD §3).
+  const selectedVoiceURI =
+    settings?.ttsVoiceId ?? pickDefaultVoice(voices)?.voiceURI ?? ''
 
   useEffect(() => {
     if (savedAt === null) return
@@ -246,6 +375,20 @@ export default function ParentMode() {
             value={settings?.volumes.voice ?? 0.9}
             disabled={!ready}
             onChange={(value) => void setVolume('voice', value)}
+          />
+          <VoiceRow
+            voices={voices}
+            selected={selectedVoiceURI}
+            disabled={!ready}
+            onSelect={(voiceURI) => void setVoiceId(voiceURI)}
+            onTest={() =>
+              void speak(es.voiceSample, selectedVoiceURI, settings?.volumes.voice ?? 0.9)
+            }
+          />
+          <WarningsRow
+            values={settings?.warningsMin ?? [5, 1]}
+            disabled={!ready}
+            onChange={(values) => void setWarnings(values)}
           />
         </div>
       </div>
