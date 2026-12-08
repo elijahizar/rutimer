@@ -14,7 +14,7 @@
 
 ## Skills propuestas para la sesión de #4
 
-- **`grill-with-docs`** (recomendada al empezar): #4 tiene decisiones abiertas (drag nativo vs librería, semántica exacta de «solapamiento», horas de la plantilla nocturna, mantener solo-E2E o añadir vitest). Un grill corto las cierra contra el PRD/ADRs y deja el resultado documentado.
+- **`grill-with-docs`** (recomendada al empezar): #4 tiene decisiones abiertas (drag nativo vs librería, semántica exacta de «solapamiento», horas de la plantilla nocturna, mantener solo-E2E o añadir vitest). Un grill corto las cierra contra el PRD/ADRs y deja el resultado documentado. **Ya instalada en el repo**: `.agents/skills/grill-with-docs` (fuente `mattpocock/skills`, lock en `skills-lock.json`). Es un wrapper: si el ID no carga, invocar directamente sus dos componentes (`grilling` + `domain-modeling`, ambos instalados junto a ella).
 - **`tdd`** (opcional): la detección de solapamientos es función pura y se presta a red-green-refactor; pero hoy el repo solo tiene E2E — decidirlo con el usuario antes de introducir vitest.
 - **`diagnose`**: si aparece un bug o regresión (p. ej. persistencia o render), seguir su loop reproducir → minimizar → hipótesis → instrumentar → arreglar → test de regresión.
 - **`find-skills`**: si falta alguna habilidad concreta (a11y, drag&drop, etc.), buscar e instalar antes de improvisar.
