@@ -7,6 +7,7 @@ import { createInitialFamily, db, getSettings } from '../db/database'
 import type { MarkStatus } from '../lib/completion'
 import { normalizeRoutine } from '../lib/routines'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
+import { pauseSession, resumeSession } from '../lib/session'
 import type {
   Child,
   DayLog,
@@ -21,6 +22,12 @@ export type AppMode = 'parent' | 'child'
 
 export interface OnboardingInput {
   pin: string
+  name: string
+  avatarId: AvatarId
+}
+
+/** Datos de un niño nuevo para el Modo Padre (el store genera el `id`). */
+export interface NewChildInput {
   name: string
   avatarId: AvatarId
 }
@@ -52,6 +59,10 @@ interface AppState {
   savedAt: number | null
   init: () => Promise<void>
   completeOnboarding: (input: OnboardingInput) => Promise<void>
+  /** Crea un perfil de niño más (selector de perfiles del Modo Niño). */
+  addChild: (input: NewChildInput) => Promise<void>
+  /** Recuerda el último niño activo (`Settings.lastChildId`, US-7). */
+  selectChild: (childId: string) => Promise<void>
   setVolume: (kind: keyof Volumes, value: number) => Promise<void>
   setVoiceId: (voiceId: string) => Promise<void>
   setWarnings: (warningsMin: number[]) => Promise<void>
@@ -81,6 +92,12 @@ interface AppState {
     status: MarkStatus,
     markedAt: number,
   ) => Promise<void>
+  /** Registra `skipped` (gate rápido del padre): sin estrella ni racha. */
+  skipTask: (taskId: string, at: number) => Promise<void>
+  /** Congela el reloj de la rutina del día (persistido en `DayLog.session`). */
+  pauseRoutine: () => Promise<void>
+  /** Reanuda la rutina: el reloj continúa donde se pausó (ADR-0006). */
+  resumeRoutine: () => Promise<void>
   /** Añade entradas `missed` inferidas (idempotente por tarea). */
   applyMissedEntries: (entries: DayLogEntry[]) => Promise<void>
   selectMode: (mode: AppMode) => void
@@ -185,6 +202,40 @@ export const useAppStore = create<AppState>((set, get) => ({
       mode: 'parent',
       parentUnlocked: true,
     })
+  },
+
+  addChild: async ({ name, avatarId }) => {
+    const childName = name.trim()
+    if (!childName) return
+
+    const child: Child = {
+      id: crypto.randomUUID(),
+      name: childName,
+      avatarId,
+      weeklyGoalStars: 0,
+    }
+    set({ children: [...get().children, child] })
+
+    try {
+      await db.children.put(child)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  selectChild: async (childId) => {
+    const current = get().settings
+    if (!current || current.lastChildId === childId) return
+
+    const next: Settings = { ...current, lastChildId: childId }
+    set({ settings: next })
+
+    try {
+      await db.settings.put(next)
+    } catch {
+      set({ status: 'error' })
+    }
   },
 
   setVolume: async (kind, value) => {
@@ -472,6 +523,65 @@ export const useAppStore = create<AppState>((set, get) => ({
       starsAwarded: status === 'on_time' ? 1 : 0,
     }
     const next: DayLog = { ...log, entries: [...log.entries, entry] }
+    set({ dayLog: next })
+
+    try {
+      await db.dayLogs.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  skipTask: async (taskId, at) => {
+    const log = get().dayLog
+    if (!log || log.entries.some((entry) => entry.taskId === taskId)) return
+
+    // «Saltar» (gate rápido): la tarea no cuenta como fallo ni da estrella.
+    const entry: DayLogEntry = {
+      taskId,
+      status: 'skipped',
+      markedAt: at,
+      untracked: false,
+      starsAwarded: 0,
+    }
+    const next: DayLog = { ...log, entries: [...log.entries, entry] }
+    set({ dayLog: next })
+
+    try {
+      await db.dayLogs.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  pauseRoutine: async () => {
+    const log = get().dayLog
+    if (!log || log.session.pausedAt !== undefined) return
+
+    const next: DayLog = {
+      ...log,
+      session: pauseSession(log.session, Date.now()),
+    }
+    set({ dayLog: next })
+
+    try {
+      await db.dayLogs.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  resumeRoutine: async () => {
+    const log = get().dayLog
+    if (!log || log.session.pausedAt === undefined) return
+
+    const next: DayLog = {
+      ...log,
+      session: resumeSession(log.session, Date.now()),
+    }
     set({ dayLog: next })
 
     try {
