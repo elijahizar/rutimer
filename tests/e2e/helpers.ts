@@ -9,6 +9,9 @@ export interface StoredSettings {
   pinHash?: string
   pinSalt?: string
   lastChildId?: string
+  ttsVoiceId?: string
+  volumes?: { sfx: number; voice: number }
+  warningsMin?: number[]
 }
 
 export interface StoredChild {

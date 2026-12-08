@@ -82,7 +82,7 @@ export const es = {
   voiceSelectorLabel: 'Voz de la rutina',
   voiceTest: 'Probar',
   voiceSample: '¡Hola! Así sonará tu rutina.',
-  voiceNone: 'No hay voces en español en este dispositivo.',
+  voiceNone: 'Este dispositivo no tiene voces en español.',
   voiceNoneHint:
     'Instala una voz española desde los ajustes del sistema. Mientras tanto, la rutina se anuncia con jingles y animaciones.',
   warningsTitle: 'Avisos antes de terminar',
