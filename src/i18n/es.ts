@@ -188,6 +188,27 @@ export const es = {
     `${count} ${count === 1 ? 'estrella' : 'estrellas'}`,
   doneButton: '¡Hecho!',
 
+  childPickerTitle: '¿Quién sigue su rutina ahora?',
+  childPickerHint: 'Toca tu avatar para continuar.',
+  childPickProfile: (name: string) => `Continuar como ${name}`,
+  switchChild: 'Cambiar de niño',
+  pauseRoutine: 'Pausar rutina',
+  resumeRoutine: 'Reanudar rutina',
+  routinePaused: 'Rutina en pausa',
+  skipTask: 'Saltar tarea',
+
+  quickGateTitle: 'Un momento para papá o mamá',
+  quickGateIntro: 'Resuelve la multiplicación para continuar.',
+  quickGateQuestion: (a: number, b: number) => `¿Cuánto es ${a} × ${b}?`,
+  quickGateAnswerLabel: 'Respuesta',
+  quickGateSubmit: 'Continuar',
+  quickGateCancel: 'Volver',
+  quickGateError: 'Esa no es. Prueba otra vez.',
+
+  addChildTitle: 'Añadir otro niño',
+  addChildIntro: 'Un perfil más para la familia: nombre y avatar.',
+  addChildSubmit: 'Añadir niño',
+
   /** Frases de voz (PRD §3): plantillas centralizadas, nunca sueltas. */
   voiceTaskStart: (taskName: string) => `¡Hora de ${taskName}!`,
   voiceWellDone: (name: string) => `¡Muy bien, ${name}!`,

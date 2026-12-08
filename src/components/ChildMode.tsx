@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useExecutionEngine } from '../hooks/useExecutionEngine'
-import { useSignals } from '../hooks/useSignals'
+import { useActiveChildIds, useExecutionEngine } from '../hooks/useExecutionEngine'
+import { useSignals, type SignalsMode } from '../hooks/useSignals'
 import { es } from '../i18n/es'
 import { enqueueCues } from '../lib/audio'
 import { inferMissed, markableTaskAt, starsEarned } from '../lib/completion'
@@ -8,6 +8,8 @@ import { formatCountdown, minutesSinceMidnight } from '../lib/engine'
 import { useAppStore } from '../stores/app'
 import { DEFAULT_SETTINGS, type RoutineTask } from '../types'
 import Avatar from './Avatar'
+import ChildPicker from './ChildPicker'
+import QuickGate from './QuickGate'
 import TaskIcon from './TaskIcon'
 import { formatMinutes } from './TimePicker'
 
@@ -88,6 +90,32 @@ function StarIcon({ className }: { className?: string }) {
   )
 }
 
+/** Acción de padre pendiente de superar el gate rápido de multiplicación. */
+interface PendingGate {
+  kind: 'pause' | 'skip'
+  /** Tarea a saltar (solo en `skip`), capturada al abrir el gate. */
+  taskId?: string
+}
+
+/** Píldora pequeña de acciones de padre (pausa/saltar/cambiar perfil). */
+function ActionPill({
+  onClick,
+  children,
+}: {
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-pill bg-grape/10 px-4 py-2 text-sm font-extrabold text-grape transition-colors hover:bg-grape/20 active:scale-[0.98]"
+    >
+      {children}
+    </button>
+  )
+}
+
 export default function ChildMode() {
   const settings = useAppStore((state) => state.settings)
   const children = useAppStore((state) => state.children)
@@ -95,15 +123,56 @@ export default function ChildMode() {
   const activeRoutineSeenAt = useAppStore((state) => state.activeRoutineSeenAt)
   const markTask = useAppStore((state) => state.markTask)
   const applyMissedEntries = useAppStore((state) => state.applyMissedEntries)
+  const selectChild = useAppStore((state) => state.selectChild)
+  const skipTask = useAppStore((state) => state.skipTask)
+  const pauseRoutine = useAppStore((state) => state.pauseRoutine)
+  const resumeRoutine = useAppStore((state) => state.resumeRoutine)
+
+  // Niños con rutina en ventana (US-7): resueltos ANTES de elegir perfil.
+  const activeIds = useActiveChildIds()
+  const activeChildren = useMemo(
+    () => children.filter((profile) => activeIds.has(profile.id)),
+    [children, activeIds],
+  )
+  const multiActive = activeChildren.length > 1
+  const rememberedActive = activeChildren.some(
+    (profile) => profile.id === settings?.lastChildId,
+  )
+
+  // Selector abierto manualmente; sin niño recordado se muestra solo.
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [gate, setGate] = useState<PendingGate | null>(null)
+
   const child =
-    children.find((profile) => profile.id === settings?.lastChildId) ??
-    children[0]
+    multiActive && (pickerOpen || !rememberedActive)
+      ? null
+      : activeChildren.length === 1
+        ? activeChildren[0]
+        : (children.find((profile) => profile.id === settings?.lastChildId) ??
+          children[0])
+
+  // Recuerda el último niño (persistido en ajustes): la recarga restaura
+  // la selección durante la misma ventana (US-7).
+  useEffect(() => {
+    if (child && child.id !== settings?.lastChildId) {
+      void selectChild(child.id)
+    }
+  }, [child, settings?.lastChildId, selectChild])
+
   const engine = useExecutionEngine(child?.id)
+
+  // Señales: en pausa se suspenden; hasta cargar la sesión del día no se
+  // sabe si hay pausa, así que se espera (semántica de catch-up intacta).
+  const signalsMode: SignalsMode = engine.paused
+    ? 'paused'
+    : engine.active && !engine.sessionReady
+      ? 'loading'
+      : 'active'
   const pulse = useSignals(engine, {
     volumes: settings?.volumes ?? DEFAULT_SETTINGS.volumes,
     ttsVoiceId: settings?.ttsVoiceId,
     warningsMin: settings?.warningsMin ?? DEFAULT_SETTINGS.warningsMin,
-  })
+  }, signalsMode)
 
   // Relance visual del pre-aviso: el anillo pulsa unos instantes aunque el
   // audio no pueda sonar (volumen 0, OS silenciado o TTS bloqueado).
@@ -169,7 +238,30 @@ export default function ChildMode() {
     }
   }
 
+  // Gate rápido superado: ejecuta la acción de padre pendiente.
+  const handleGatePass = () => {
+    if (!gate) return
+    if (gate.kind === 'pause') {
+      void pauseRoutine()
+    } else if (gate.kind === 'skip' && gate.taskId !== undefined) {
+      void skipTask(gate.taskId, Date.now())
+    }
+    setGate(null)
+  }
+
   if (!child) {
+    // Varios niños en ventana y sin selección (o cambio manual): selector.
+    if (multiActive) {
+      return (
+        <ChildPicker
+          children={activeChildren}
+          onSelect={(childId) => {
+            setPickerOpen(false)
+            void selectChild(childId)
+          }}
+        />
+      )
+    }
     return (
       <section className="rounded-card bg-white p-6 text-center shadow-cartoon sm:p-10">
         <h2 className="text-3xl font-black text-grape">{es.childTitle}</h2>
@@ -190,6 +282,41 @@ export default function ChildMode() {
           <StarIcon className="size-6 text-star" />
           {es.childStarsLabel(stars)}
         </p>
+      )}
+
+      {active && engine.paused && (
+        <p className="mt-2 inline-flex rounded-pill bg-sun/30 px-4 py-1.5 font-extrabold text-ink">
+          {es.routinePaused}
+        </p>
+      )}
+
+      {/* Acciones de padre del día (gate rápido de multiplicación). */}
+      {(multiActive || engine.paused || (active && engine.sessionReady) || markable) && (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          {multiActive && (
+            <ActionPill onClick={() => setPickerOpen(true)}>
+              {es.switchChild}
+            </ActionPill>
+          )}
+          {engine.paused ? (
+            <ActionPill onClick={() => void resumeRoutine()}>
+              {es.resumeRoutine}
+            </ActionPill>
+          ) : active && engine.sessionReady ? (
+            <ActionPill onClick={() => setGate({ kind: 'pause' })}>
+              {es.pauseRoutine}
+            </ActionPill>
+          ) : null}
+          {markable && (
+            <ActionPill
+              onClick={() =>
+                setGate({ kind: 'skip', taskId: markable.task.id })
+              }
+            >
+              {es.skipTask}
+            </ActionPill>
+          )}
+        </div>
       )}
 
       {currentTask ? (
@@ -266,6 +393,13 @@ export default function ChildMode() {
         >
           <StarIcon className="size-16 animate-star-fly text-star" />
         </div>
+      )}
+
+      {gate && (
+        <QuickGate
+          onPass={handleGatePass}
+          onCancel={() => setGate(null)}
+        />
       )}
     </section>
   )
