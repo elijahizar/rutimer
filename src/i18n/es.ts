@@ -79,6 +79,18 @@ export const es = {
   audioCardTitle: 'Audio',
   volumeSfxLabel: 'Volumen de jingles',
   volumeVoiceLabel: 'Volumen de voz',
+  voiceSelectorLabel: 'Voz de la rutina',
+  voiceTest: 'Probar',
+  voiceSample: '¡Hola! Así sonará tu rutina.',
+  voiceNone: 'No hay voces en español en este dispositivo.',
+  voiceNoneHint:
+    'Instala una voz española desde los ajustes del sistema. Mientras tanto, la rutina se anuncia con jingles y animaciones.',
+  warningsTitle: 'Avisos antes de terminar',
+  warningSlotLabel: (slot: number) => `Aviso ${slot}`,
+  warningOff: 'Apagado',
+  warningMinutesLabel: (minutes: number) => `${minutes} minutos antes del fin`,
+  warningLess: 'Quitar 1 minuto al aviso',
+  warningMore: 'Añadir 1 minuto al aviso',
   saved: 'Guardado en el dispositivo',
   loadError: 'No se pudieron cargar los ajustes. Recarga la página para reintentar.',
 
@@ -172,6 +184,11 @@ export const es = {
 
   childTitle: 'Modo Niño',
   childHello: (name: string) => `¡Hola, ${name}!`,
+
+  /** Frases de voz (PRD §3): plantillas centralizadas, nunca sueltas. */
+  voiceTaskStart: (taskName: string) => `¡Hora de ${taskName}!`,
+  voiceMinutesLeft: (minutes: number) =>
+    `Quedan ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} para terminar`,
   childTaskTime: (taskName: string) => `Horario de ${taskName}`,
   childTaskTimeRange: (start: string, end: string) => `${start} – ${end}`,
   childCountdownLabel: 'Tiempo restante',
