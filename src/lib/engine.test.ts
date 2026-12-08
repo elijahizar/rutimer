@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, RoutineTask } from '../types'
 import {
+  activeChildIds,
   dateKey,
   formatCountdown,
   minutesSinceMidnight,
@@ -242,5 +243,31 @@ describe('formatCountdown', () => {
   it('clamp a 00:00 con valores negativos o nulos', () => {
     expect(formatCountdown(0)).toBe('00:00')
     expect(formatCountdown(-500)).toBe('00:00')
+  })
+})
+
+describe('activeChildIds', () => {
+  // Dos niños: c tiene la rutina de mañana (L) y l la de noche (todos los días).
+  const LUCIA = routine('noche', 'l', [0, 1, 2, 3, 4, 5, 6], [
+    task('cena', 1170, 30),
+  ])
+
+  it('lista los niños con alguna rutina en ventana (gracia incluida)', () => {
+    expect(activeChildIds(t(7, 2), [MORNING, LUCIA])).toEqual(new Set(['c']))
+    expect(activeChildIds(t(19, 40), [MORNING, LUCIA])).toEqual(new Set(['l']))
+    expect(activeChildIds(t(12, 0), [MORNING, LUCIA])).toEqual(new Set())
+  })
+
+  it('con dos rutinas simultáneas lista a ambos niños', () => {
+    const mananaLucia = routine('manana-l', 'l', [2], [
+      task('despertarse-l', 420, 10),
+    ])
+    const ids = activeChildIds(t(7, 2), [MORNING, LUCIA, mananaLucia])
+    expect(ids).toEqual(new Set(['c', 'l']))
+  })
+
+  it('rutinas de otros días no activan a ningún niño', () => {
+    const miercoles = routine('m', 'x', [3], [task('a', 420, 10)])
+    expect(activeChildIds(t(7, 2), [miercoles])).toEqual(new Set())
   })
 })

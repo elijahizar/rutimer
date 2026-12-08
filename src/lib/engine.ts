@@ -117,6 +117,25 @@ export function resolveActiveRoutine(
   return best
 }
 
+/**
+ * Niños con rutina activa en `now` (selector de perfiles del Modo Niño,
+ * PRD US-7): un niño aparece si ALGUNA de sus rutinas está en ventana.
+ */
+export function activeChildIds(now: number, routines: Routine[]): Set<string> {
+  const byChild = new Map<string, Routine[]>()
+  for (const routine of routines) {
+    const list = byChild.get(routine.childId)
+    if (list) list.push(routine)
+    else byChild.set(routine.childId, [routine])
+  }
+
+  const active = new Set<string>()
+  for (const [childId, childRoutines] of byChild) {
+    if (resolveActiveRoutine(now, childRoutines) !== null) active.add(childId)
+  }
+  return active
+}
+
 /** Tarea en curso: la última ventana `[inicio, inicio + duración)` que cubre `now`. */
 export function resolveTaskAt(
   now: number,
