@@ -1,79 +1,12 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { es } from '../../src/i18n/es'
 import { hashPin } from '../../src/lib/pin'
-
-const PIN = '1234'
-const CHILD_NAME = 'Mateo'
-
-interface StoredSettings {
-  id?: string
-  pinHash?: string
-  pinSalt?: string
-  lastChildId?: string
-}
-
-interface StoredChild {
-  id: string
-  name: string
-  avatarId: string
-  weeklyGoalStars: number
-}
-
-async function completeOnboarding(page: Page): Promise<void> {
-  await page.goto('/')
-
-  await page.locator('#onboarding-pin').fill(PIN)
-  await page.locator('#onboarding-pin-confirm').fill(PIN)
-  await page.getByRole('button', { name: es.onboardingContinue }).click()
-
-  await page.locator('#child-name').fill(CHILD_NAME)
-  await page
-    .getByRole('button', { name: es.avatarNames.kiwi, exact: true })
-    .click()
-  await page
-    .getByRole('button', { name: es.onboardingStart, exact: true })
-    .click()
-
-  await expect(page.getByText(es.parentIntro)).toBeVisible()
-}
-
-async function readIndexedDB(page: Page): Promise<{
-  settings: StoredSettings | undefined
-  children: StoredChild[]
-}> {
-  const snapshot = await page.evaluate(async () => {
-    const openDb = () =>
-      new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('rutimer')
-        request.onsuccess = () => resolve(request.result)
-        request.onerror = () => reject(request.error)
-      })
-
-    const readAll = (database: IDBDatabase, storeName: string) =>
-      new Promise<unknown[]>((resolve, reject) => {
-        const request = database
-          .transaction(storeName, 'readonly')
-          .objectStore(storeName)
-          .getAll()
-        request.onsuccess = () => resolve(request.result)
-        request.onerror = () => reject(request.error)
-      })
-
-    const database = await openDb()
-    const [settings, children] = await Promise.all([
-      readAll(database, 'settings'),
-      readAll(database, 'children'),
-    ])
-    database.close()
-
-    return { settings, children }
-  })
-
-  return {
-    settings: snapshot.settings[0] as StoredSettings | undefined,
-    children: snapshot.children as StoredChild[],
-  }
-}
+import {
+  CHILD_NAME,
+  PIN,
+  completeOnboarding,
+  readIndexedDB,
+} from './helpers'
 
 test('instalación nueva muestra onboarding y oculta la navegación', async ({
   page,
