@@ -5,7 +5,7 @@ import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
-import type { Child, Routine, Settings, Volumes } from '../types'
+import type { Child, DayLog, Routine, Settings, Volumes } from '../types'
 
 export type AppStatus = 'loading' | 'onboarding' | 'ready' | 'error'
 export type AppMode = 'parent' | 'child'
@@ -45,6 +45,16 @@ interface AppState {
   renameRoutineTask: (routineId: string, taskId: string, name: string) => Promise<void>
   reorderRoutineTasks: (routineId: string, orderedTaskIds: string[]) => Promise<void>
   deleteRoutine: (routineId: string) => Promise<void>
+  /**
+   * Crea (si no existe) el `DayLog` del día al resolverse una rutina activa.
+   * Idempotente: la recarga a mitad de rutina no duplica ni reescribe.
+   */
+  ensureDayLog: (
+    childId: string,
+    date: string,
+    routineId: string,
+    startedAt: number,
+  ) => Promise<void>
   selectMode: (mode: AppMode) => void
   unlockParent: (pin: string) => Promise<boolean>
 }
@@ -349,6 +359,26 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     try {
       await db.routines.delete(routineId)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  ensureDayLog: async (childId, date, routineId, startedAt) => {
+    const id = `${childId}:${date}`
+    try {
+      const existing = await db.dayLogs.get(id)
+      if (existing) return
+      const log: DayLog = {
+        id,
+        childId,
+        date,
+        routineId,
+        entries: [],
+        session: { startedAt },
+      }
+      await db.dayLogs.put(log)
       set({ savedAt: Date.now() })
     } catch {
       set({ status: 'error' })
