@@ -4,33 +4,25 @@
 - **Repo**: `/home/elijah/Documents/Projects/rutimer`
 - **Branch**: `main`
 - **Estado**: limpio, todo empujado.
-- **Issues cerrados**: #1, #2, #3, #4.
-- **Issue siguiente**: #5 — «ExecutionEngine + dashboard del modo niño (sin audio)» (desbloqueada; #6–#11 siguen detrás de ella).
+- **Issues cerrados**: #1–#5.
+- **Issue siguiente**: #6 — «Señales: jingles + TTS + animaciones» (desbloqueada; #7–#11 siguen detrás).
 
 ## Skills obligatorios
 
 - **`karpathy-guidelines`**: cargar al iniciar sesión (el ID funciona; si falla, leer `.opencode/skills/karpathy-guidelines/SKILL.md` y aplicar sus 4 reglas).
 - **`caveman`**: activar cuando el usuario lo pida o cuando el contexto lo permita.
 
-## Skills propuestas para la sesión de #5
+## Qué hay hecho (hasta #5)
 
-- **`grilling`/`grill-with-docs`** si #5 tiene decisiones abiertas (p. ej. cómo simular/atar el reloj en tests E2E sin flakiness).
-- **`tdd`**: el motor es el candidato perfecto para red-green: funciones puras (`resolver rutina activa`, `tarea en curso`, `catch-up`) testeables con vitest ANTES del loop de 1 Hz.
-- **`diagnose`**: si aparece regresión de persistencia o render.
-
-## Qué hay hecho (hasta #4)
-
-1. **PWA shell** (#1) — Vite + React + TS + Tailwind, vite-plugin-pwa offline total, tokens cartoon, i18n único en `src/i18n/es.ts`, Zustand + Dexie. ADR-0001.
-2. **Onboarding + parental gate** (#2) — PIN 4 dígitos (SHA-256 + salt), primer perfil (12 avatares), arranque en Modo Niño, Modo Padre con PIN de sesión. ADR-0002.
-3. **Plantillas + biblioteca** (#3) — 28 tareas (`suggestedMinutes`), plantilla «Mañana colegio», `TaskIcon` (28 SVG), `TimePicker` (−5/+5), `DayChips`, `applyTemplate` con guard por `templateId`. ADR-0003.
-4. **Editor completo + «Rutina de noche»** (#4) — commits `a8474b6`…(ver git log):
-   - `RoutineTask.durationMinutes` (snapshot de `suggestedMinutes`; ventana de la tarea para solapes). ADR-0003 actualizado (historial).
-   - Plantilla «Rutina de noche» 19:30–21:00 todos los días; «Lavarse la cara» → 07:10 para no auto-solapar la mañana.
-   - `src/lib/routines.ts` (PURO + vitest 18 tests): `taskRange`, `findOverlappingTaskIds` (cruce estricto: tocar límite NO avisa), `routineSpan`, `findRoutineConflicts` (por día compartido), `suggestTaskStart`.
-   - Store: `addRoutineTask` / `removeRoutineTask` / `renameRoutineTask` / `reorderRoutineTasks` (solo permutaciones completas) / `deleteRoutine`, patrón optimista + `put` inmediato.
-   - `RoutineCard`: **orden manual por drag** (pointer events propios, sin deps; el estado del drag en un `useRef` + listeners en `document`), badge «Solapada» por tarea, badge de conflicto entre rutinas, rename inline (click en nombre), quitar tarea, eliminar rutina con confirmación inline, y `AddTaskForm` unificado (icono → nombre pre-relleno editable → hora por defecto = fin de la última).
-   - E2E `routine-editor.spec.ts` (8 tests): plantilla noche, tarea custom, quitar, **drag** (ojo: `scrollIntoViewIfNeeded()` antes de `boundingBox()`, el asa queda bajo el pliegue), solape no bloqueante, conflicto entre rutinas (142 clicks −5 en cenar), eliminar con confirmación, editor tras PIN. Suite total **17/17** + vitest **18/18** (`npm run test:unit`).
-   - Decisiones del grill (Q1–Q10) confirmadas por el usuario: pointer events propios; orden manual sin sort; solape contra todas las tareas recalculado por edición; `durationMinutes` snapshot; conflicto por cruce directo de spans (sin ventana de gracia); noche 19:30/20:00/20:20/20:30/20:40/21:00 todos los días; fix de mañana 07:10; eliminar rutina DENTRO de #4; vitest para funciones puras; flujo único de añadir tarea.
+1. **PWA shell + onboarding + gate** (#1–#2) — Vite/React/TS/Tailwind, PWA offline, tokens cartoon, i18n único, PIN SHA-256+salt, 12 avatares. ADR-0001/0002.
+2. **Biblioteca + plantillas** (#3) — 28 tareas (`suggestedMinutes`), «Mañana colegio» y «Rutina de noche», `TaskIcon` (28 SVG), `TimePicker` −5/+5, `DayChips`. ADR-0003.
+3. **Editor completo** (#4) — drag manual (pointer events), badges de solape/conflicto, CRUD de tareas en store (optimista + put), `src/lib/routines.ts` puro con 18 tests. ADR-0003 actualizado.
+4. **ExecutionEngine + dashboard niño sin audio** (#5) — commits `d2aeb99…3a13bed`:
+   - `src/lib/engine.ts` (PURO + vitest 25): `resolveActiveRoutine` (día asignado hoy O ayer lineal, gracia ±30 sobre `routineSpan`, empate → la que empezó antes), `resolveTaskAt` (ventana `[inicio, fin)`, solapes → gana la que empezó después), `nextTaskInRoutine`, `nextRoutineToday`, `formatCountdown` mm:ss, `dateKey`/`minutesSinceMidnight` (DST-seguro: minutos contra medianoche local real, nunca `+1440` fijo).
+   - `src/hooks/useExecutionEngine.ts`: `setInterval(1000)` que RECALCULA desde `Date.now()` cada tick + tick inmediato en `visibilitychange`; `ensureDayLog` idempotente crea el `DayLog` del día con `session.startedAt` = inicio programado (no el momento de abrir).
+   - `ChildMode.tsx`: avatar + saludo, icono de tarea `w-[40vw]`, rango `HH:MM – HH:MM`, anillo circular mm:ss (`role="timer"` en el div contenedor, NO en el svg), barra de progreso de la tarea (`role="progressbar"`); estados: tarea en curso, pre-inicio/hueco («¡Prepárate! Viene:» + cuenta atrás), gracia posterior («¡Rutina terminada!»), idle (próxima rutina de hoy o mensaje sin hora).
+   - E2E con `page.clock` (4 tests): `install` 1 min antes del objetivo → `pauseAt` exacto → `fastForward` (deja el reloj pausado → aserciones mm:ss deterministas). El reloj SOBREVIVE a `page.reload()`.
+   - ADR-0004. Suite: vitest **43/43**, E2E **21/21**.
 
 ## Estructura actual
 
@@ -38,40 +30,26 @@
 src/
 ├── App.tsx                 # Shell + boot + navegación
 ├── components/
-│   ├── AddTaskForm.tsx     # Icono → nombre pre-relleno → hora (flujo único)
+│   ├── AddTaskForm.tsx     # Icono → nombre pre-relleno → hora
 │   ├── Avatar.tsx
-│   ├── ChildMode.tsx
-│   ├── DayChips.tsx
-│   ├── Logo.tsx
-│   ├── ModeButton.tsx
-│   ├── OnboardingFlow.tsx
-│   ├── ParentGate.tsx
-│   ├── ParentMode.tsx      # Rutinas por niño + conflictos + plantillas ×2
-│   ├── PinInput.tsx
+│   ├── ChildMode.tsx       # DASHBOARD: anillo mm:ss, progreso, idle
+│   ├── DayChips.tsx / Logo.tsx / ModeButton.tsx / PinInput.tsx
+│   ├── OnboardingFlow.tsx / ParentGate.tsx / ParentMode.tsx
 │   ├── RoutineCard.tsx     # Drag + avisos + delete + AddTaskForm
-│   ├── TaskIcon.tsx        # 28 iconos SVG por iconId
-│   ├── TaskRow.tsx         # handle/renombrar/quitar/hora/badge solape
-│   └── TimePicker.tsx      # −5/+5, wrap 0–1439, formatMinutes
-├── data/
-│   ├── avatars.ts
-│   ├── tasks.ts            # 28 tareas + getTaskSuggestedMinutes
-│   └── templates.ts        # morning-school + night
-├── db/database.ts          # Dexie: children/routines/dayLogs/settings
+│   ├── TaskIcon.tsx        # 28 SVG (aria-hidden, decorativo)
+│   ├── TaskRow.tsx / TimePicker.tsx  # formatMinutes exportado
+├── data/                   # avatars (12) · tasks (28) · templates (2)
+├── db/database.ts           # Dexie: children/routines/dayLogs/settings
+├── hooks/useExecutionEngine.ts  # Loop 1 Hz + ensureDayLog
 ├── lib/
-│   ├── pin.ts              # SHA-256 + salt
-│   └── routines.ts         # PURO: rangos/solapes/conflictos/sugerencia
-├── stores/app.ts           # + CRUD tareas, reorder, deleteRoutine
-├── i18n/es.ts              # TODOS los textos
-├── types.ts                # + RoutineTask.durationMinutes
-└── index.css               # tokens tema
-src/lib/routines.test.ts    # vitest 18
-vitest.config.ts            # solo src/** (E2E aparte)
-tests/e2e/
-├── helpers.ts              # + durationMinutes en StoredRoutine
-├── onboarding.spec.ts      # 4
-├── routine-template.spec.ts # 5
-└── routine-editor.spec.ts  # 8
-docs/adr/000{1,2,3}-*.md    # 0003 actualizado por #4
+│   ├── engine.ts           # PURO: resolver rutina/tarea/countdown (25 tests)
+│   ├── pin.ts / routines.ts    # puros
+├── stores/app.ts           # + ensureDayLog (idempotente)
+├── i18n/es.ts              # TODOS los textos (claves child*)
+└── types.ts
+src/lib/*.test.ts           # vitest 43
+tests/e2e/                  # 21: onboarding(4) template(5) editor(8) dashboard(4)
+docs/adr/000{1..4}-*.md     # 0004 = engine anclado a Date.now()
 ```
 
 ## Reglas no negociables
@@ -85,37 +63,36 @@ docs/adr/000{1,2,3}-*.md    # 0003 actualizado por #4
 - Commits pequeños, convencionales, en inglés, directo a `main`.
 - No modificar `docs/PRD.md`; no cerrar/editar issues que no sean la tuya.
 
-## Notas técnicas para #5
+## Notas técnicas para #6 (señales)
 
-- El motor debe anclarse a `Date.now()` (el PRD §4 lo exige); las funciones puras del estilo `src/lib/routines.ts` (con `routineSpan` ya disponible) son el sitio para `resolveActiveRoutine`/`currentTask`/`catchUp`, testeables con vitest con timestamps fijos.
-- `durationMinutes` de #4 define las ventanas de tarea: fin de tarea = `startMinutes + durationMinutes`; la ventana de gracia de la rutina es ±30 min sobre primera/última (PRD US-5).
-- `DayLog`/`RoutineSession` están tipados en `src/types.ts` pero aún SIN uso: #5 ya puede persistir sesión (AC: estado serializable).
-- `ChildMode.tsx` es hoy un placeholder honesto («en construcción»): reemplázalo por el dashboard sin tocar el gate.
-- Gotcha E2E #4 aprendido: antes de cualquier drag manual con `mouse.*`, `scrollIntoViewIfNeeded()` (el asa puede quedar fuera del viewport y `elementFromPoint` devuelve null en silencio).
-- Gotcha E2E: `es.taskNames` que existen en DOS rutinas (p. ej. «Lavarse los dientes» en mañana y noche) rompen `getByRole('listitem').filter({ hasText })` en strict mode → scoping por tarjeta o `.first()`.
-- Los tests de reloj a 1 Hz serán esquivos en E2E: crear la rutina con tarea 1 min en el futuro (TimePicker) y `expect` con retries; mejor cubrir la lógica en vitest con horas sintéticas.
-- `savedAt` dispara «Guardado en el dispositivo»: espéralo antes de recargar en E2E.
+- El motor YA dispara los cambios de tarea (recompute por tick): #6 debe DETECTAR transiciones (comparar tarea en curso con el tick anterior, p. ej. `useRef` del último `task.id`) y encolar señales jingle → TTS secuencial (nunca solapar, PRD §3). Web Audio para jingles CC0 en `/public/audio`, `speechSynthesis` para voz `es-*`.
+- `useTTS` ya viaja en cada `RoutineTask` (true por defecto); `Settings.volumes {sfx, voice}` y `warningsMin: [5,1]` ya existen y son editables en ParentMode.
+- Degradación elegante: sin voz `es-*` o TTS bloqueado (iOS PWA) → jingle + animación cumplen; aviso en modo padre. Frases TTS centralizadas (i18n-ready): «¡Hora de {tarea}!», «Quedan {min} minutos».
+- El estado silenciado del OS: si `navigator.userActivation`/volume no suena, resaltar la animación (PRD US-5).
+- Pre-avisos 5/1 min antes del fin: el motor ya expone `remainingMs`; comparar contra `warningsMin` con un set de ya-disparados por tarea.
+- E2E de audio: no asertar sonido real; asertar que la cola de señales se marca como disparada (o mockear `speechSynthesis`/AudioContext con `page.exposeFunction`/init script). El timing sigue siendo `page.clock` (patrón de #5 en `child-dashboard.spec.ts`).
 
 ## Riesgos y notas
 
-- **`.opencode/opencode.json`**: el harness de OpenCode lo reescribe (colapsa permisos) y otro proceso lo restaura/commitea; pelearon durante la sesión de #4. Quedó restaurado en `main`; si vuelve a pasar, no lo arrastres a tus commits (usa `git add` con rutas explícitas, nunca `-A`) y decide el usuario.
+- **`.opencode/opencode.json`**: el harness lo reescribe y otro proceso lo restaura; usa `git add` con rutas explícitas, nunca `-A` (en #5 no dio guerra).
 - `loadSettings()` no crea fila por defecto (solo al terminar onboarding).
 - Playwright usa Chromium del cache local; si el puerto 4173 queda ocupado: `lsof -ti :4173 | xargs kill`.
-- Mi modelo no lee imágenes: pantallazos de #4 en `/tmp/opencode/editor-main.png` y `/tmp/opencode/editor-add-task.png` por si el usuario quiere revisar estética (pedírselo).
+- Mi modelo no lee imágenes; pantallazos de #4 en `/tmp/opencode/editor-*.png` (pueden haber caducado).
+- Gotchas E2E vigentes: `scrollIntoViewIfNeeded()` antes de drags; `es.taskNames` duplicadas entre rutinas rompen `.filter({ hasText })` en strict mode (scopear por tarjeta); `savedAt` («Guardado») hay que esperarlo antes de recargar.
 - `npm run test:unit` (vitest) y `npm run test:e2e` (build + playwright) son las dos suites; mantener ambas verdes.
 
 ## Verificación estándar (toda issue)
 
 1. `npm run build`
-2. `npm run test:unit` (hoy 18/18)
-3. `npm run test:e2e` (hoy 17/17)
+2. `npm run test:unit` (hoy 43/43)
+3. `npm run test:e2e` (hoy 21/21)
 4. Flujo manual en `npm run preview`
 5. `git status` limpio al final; commitear/empujar; marcar checkboxes + comentario ≤ 3 líneas en la issue.
 
 ## Últimos commits
 
-- `feat: snapshot task duration, add night template, fix morning spacing`
-- `feat: pure overlap/conflict helpers with unit tests (vitest)`
-- `feat: store actions for task CRUD, reorder and routine deletion`
-- `feat: full routine editor with drag reorder and overlap warnings`
-- `test: e2e coverage for routine editor and night template`
+- `feat: pure execution engine resolution with unit tests`
+- `feat: 1 Hz engine hook with idempotent day log session`
+- `feat: live child dashboard with countdown ring and progress`
+- `test: e2e child dashboard coverage with mocked clock`
+- `docs: ADR-0004 execution engine anchored to system clock`
