@@ -37,7 +37,7 @@ src/
 │   ├── OnboardingFlow.tsx / ParentGate.tsx / ParentMode.tsx
 │   ├── RoutineCard.tsx     # Drag + avisos + delete + AddTaskForm
 │   ├── TaskIcon.tsx        # 28 SVG (aria-hidden, decorativo)
-│   ├── TaskRow.tsx / TimePicker.tsx  # formatMinutes exportado
+│   ├── TaskRow.tsx / TimePicker.tsx  # −5/+5 + input HH:MM tecleable (flechas ±5, Enter/blur valida, inválido revierte)
 ├── data/                   # avatars (12) · tasks (28) · templates (2)
 ├── db/database.ts           # Dexie: children/routines/dayLogs/settings
 ├── hooks/useExecutionEngine.ts  # Loop 1 Hz + ensureDayLog
@@ -78,19 +78,21 @@ docs/adr/000{1..4}-*.md     # 0004 = engine anclado a Date.now()
 - `loadSettings()` no crea fila por defecto (solo al terminar onboarding).
 - Playwright usa Chromium del cache local; si el puerto 4173 queda ocupado: `lsof -ti :4173 | xargs kill`.
 - Mi modelo no lee imágenes; pantallazos de #4 en `/tmp/opencode/editor-*.png` (pueden haber caducado).
-- Gotchas E2E vigentes: `scrollIntoViewIfNeeded()` antes de drags; `es.taskNames` duplicadas entre rutinas rompen `.filter({ hasText })` en strict mode (scopear por tarjeta); `savedAt` («Guardado») hay que esperarlo antes de recargar.
+- Gotchas E2E vigentes: `scrollIntoViewIfNeeded()` antes de drags; `es.taskNames` duplicadas entre rutinas rompen `.filter({ hasText })` en strict mode (scopear por tarjeta); `savedAt` («Guardado») hay que esperarlo antes de recargar; **las horas del picker son `value` de un `<input>`**: asertar con `toHaveValue` sobre `getByRole('textbox')`, NO con `getByText`/`toContainText`.
+- Rutinas guardadas por código pre-#4 (sin `durationMinutes`) se auto-reparan al arrancar (`normalizeRoutine` + `bulkPut` una vez); test de regresión en `time-entry.spec.ts`.
 - `npm run test:unit` (vitest) y `npm run test:e2e` (build + playwright) son las dos suites; mantener ambas verdes.
 
 ## Verificación estándar (toda issue)
 
 1. `npm run build`
-2. `npm run test:unit` (hoy 43/43)
-3. `npm run test:e2e` (hoy 21/21)
+2. `npm run test:unit` (hoy 55/55)
+3. `npm run test:e2e` (hoy 23/23)
 4. Flujo manual en `npm run preview`
 5. `git status` limpio al final; commitear/empujar; marcar checkboxes + comentario ≤ 3 líneas en la issue.
 
 ## Últimos commits
 
+- `fix: repair pre-duration-snapshot routines at boot` (+ `feat: keyboard time entry in time picker`)
 - `feat: pure execution engine resolution with unit tests`
 - `feat: 1 Hz engine hook with idempotent day log session`
 - `feat: live child dashboard with countdown ring and progress`
