@@ -4,6 +4,7 @@ import { getTaskIconId, getTaskSuggestedMinutes } from '../data/tasks'
 import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
+import { normalizeRoutine } from '../lib/routines'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
 import type { Child, DayLog, Routine, Settings, Volumes } from '../types'
 
@@ -86,11 +87,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ status: 'loading' })
     bootPromise = (async () => {
       try {
-        const [settings, children, routines] = await Promise.all([
+        const [settings, children, storedRoutines] = await Promise.all([
           getSettings(),
           db.children.toArray(),
           db.routines.toArray(),
         ])
+
+        // Reparación de rutinas pre-#4 sin snapshot de duración (NaN en el
+        // picker): se normaliza y se persiste UNA sola vez.
+        const routines = storedRoutines.map(normalizeRoutine)
+        if (routines.some((routine, index) => routine !== storedRoutines[index])) {
+          await db.routines.bulkPut(routines)
+        }
 
         if (settings && isCompleteSetup(settings, children)) {
           set({

@@ -65,3 +65,16 @@ const SUGGESTED_MINUTES_BY_TASK: Record<TaskLibraryId, number> = Object.fromEntr
 export function getTaskSuggestedMinutes(taskId: TaskLibraryId): number {
   return SUGGESTED_MINUTES_BY_TASK[taskId]
 }
+
+const SUGGESTED_MINUTES_BY_ICON = new Map<string, number>(
+  TASK_LIBRARY.map((task) => [task.iconId, task.suggestedMinutes]),
+)
+
+/**
+ * Duración sugerida a partir del icono. Repara rutinas guardadas antes de
+ * que existiera el snapshot de duración (ADR-0003): la rutina no guarda el
+ * `taskId` de biblioteca, pero el icono sí es único por entrada.
+ */
+export function getSuggestedMinutesByIcon(iconId: string): number | undefined {
+  return SUGGESTED_MINUTES_BY_ICON.get(iconId)
+}

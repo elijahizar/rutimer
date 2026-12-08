@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { getSuggestedMinutesByIcon } from '../data/tasks'
 import type { Routine, RoutineTask } from '../types'
 import {
   findOverlappingTaskIds,
   findRoutineConflicts,
+  normalizeRoutine,
   routineSpan,
   suggestTaskStart,
   taskRange,
@@ -156,5 +158,60 @@ describe('suggestTaskStart', () => {
 
   it('nunca pasa de las 23:59', () => {
     expect(suggestTaskStart([task('a', 1435, 30)])).toBe(1439)
+  })
+})
+
+describe('normalizeRoutine', () => {
+  /**
+   * Tarea guardada antes de #4: sin snapshot de duración (ADR-0003), el
+   * campo llega como `undefined` desde IndexedDB aunque el tipado diga
+   * `number`. Provocaba `NaN:NaN` en el picker al crear tareas.
+   */
+  const legacyTask = (iconId: string): RoutineTask =>
+    ({
+      id: 'legacy',
+      name: 'Vieja',
+      iconId,
+      startMinutes: 420,
+      durationMinutes: undefined,
+      useTTS: true,
+    }) as unknown as RoutineTask
+
+  it('repara la duración con la sugerida del icono de biblioteca', () => {
+    const repaired = normalizeRoutine(
+      routine('r', 'c', [1], [legacyTask('wake-up-sun')]),
+    )
+    expect(repaired.tasks[0].durationMinutes).toBe(10)
+  })
+
+  it('con icono desconocido cae a 5 minutos', () => {
+    const repaired = normalizeRoutine(
+      routine('r', 'c', [1], [legacyTask('dibujo-propio')]),
+    )
+    expect(repaired.tasks[0].durationMinutes).toBe(5)
+  })
+
+  it('una rutina sana devuelve el MISMO objeto (sin copias al arrancar)', () => {
+    const sane = routine('r', 'c', [1], [task('a', 420, 10)])
+    expect(normalizeRoutine(sane)).toBe(sane)
+  })
+
+  it('solo toca las tareas rotas; las sanas conservan su referencia', () => {
+    const good = task('a', 420, 10)
+    const repaired = normalizeRoutine(
+      routine('r', 'c', [1], [legacyTask('breakfast-bowl'), good]),
+    )
+    expect(repaired.tasks[0].durationMinutes).toBe(20)
+    expect(repaired.tasks[1]).toBe(good)
+  })
+})
+
+describe('getSuggestedMinutesByIcon', () => {
+  it('los iconos de biblioteca tienen duración sugerida', () => {
+    expect(getSuggestedMinutesByIcon('wake-up-sun')).toBe(10)
+  })
+
+  it('iconos fuera de la biblioteca no tienen sugerencia', () => {
+    expect(getSuggestedMinutesByIcon('dibujo-propio')).toBeUndefined()
   })
 })

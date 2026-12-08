@@ -4,6 +4,7 @@
  * Sin DOM ni store: testeable con vitest.
  */
 import type { Routine, RoutineTask } from '../types'
+import { getSuggestedMinutesByIcon } from '../data/tasks'
 
 export interface MinuteRange {
   start: number
@@ -104,4 +105,32 @@ export function suggestTaskStart(tasks: RoutineTask[]): number {
     ...tasks.map((task) => task.startMinutes + task.durationMinutes),
   )
   return Math.min(1439, latestEnd)
+}
+
+/** Duración de rescate cuando ni el icono está en la biblioteca. */
+const FALLBACK_MINUTES = 5
+
+/**
+ * Repara rutinas guardadas antes de #4, cuando `durationMinutes` no existía
+ * (llega `undefined` de IndexedDB y envenena `Math.max` con NaN). El
+ * snapshot se recupera por icono (único por entrada de biblioteca); si el
+ * icono no es de biblioteca, 5 minutos. Devuelve la MISMA referencia si no
+ * hay nada que reparar, para poder detectar filas cambiadas en el arranque.
+ */
+export function normalizeRoutine(routine: Routine): Routine {
+  if (routine.tasks.every((task) => Number.isFinite(task.durationMinutes))) {
+    return routine
+  }
+  return {
+    ...routine,
+    tasks: routine.tasks.map((task) =>
+      Number.isFinite(task.durationMinutes)
+        ? task
+        : {
+            ...task,
+            durationMinutes:
+              getSuggestedMinutesByIcon(task.iconId) ?? FALLBACK_MINUTES,
+          },
+    ),
+  }
 }
