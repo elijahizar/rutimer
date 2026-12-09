@@ -14,6 +14,8 @@ export interface Child {
   weeklyGoalStars: number
   goalRewardText?: string
   ttsVoiceId?: string
+  /** Lunes ('YYYY-MM-DD') de la última semana con meta celebrada (ADR-0007). */
+  goalCelebratedWeek?: string
 }
 
 export interface RoutineTask {
