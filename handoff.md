@@ -1,18 +1,20 @@
-# Handoff — session #11
+# Handoff — session #12
 
 - **Date**: 2026-12-09 · **Repo**: `/home/elijah/Documents/Projects/rutimer` · **Branch**: `main`, clean, everything pushed.
-- **Closed**: #1–#10. **Next**: #11 (real-device HITL, NO code).
-- **Standard verification** (if there's code): `npm run build` → `npm run test:unit` (currently 123/123) → `npm run test:e2e` (currently 46/46, includes build) → manual flow on `npm run preview` → commit/push, tick checkboxes + comment ≤ 3 lines.
+- **Closed**: #1–#10, #13. **Next**: #11 (real-device HITL, NO code) — PWA + audio already signed off; remaining: wake lock, catch-up, 2 real weeks + KPIs.
+- **Standard verification** (if there's code): `npm run build` → `npm run test:unit` (currently 123/123) → `npm run test:e2e` (currently 47/47, includes build) → manual flow on `npm run preview` → commit/push, tick checkboxes + comment ≤ 3 lines.
 - ⚠️ `npx playwright test` serves `dist` **without rebuilding**: after editing code, `npm run build` first (or use `npm run test:e2e`). A stale dist produces phantom failures (React #185).
 
-## #11 — real-device HITL (no code)
+## #11 — real-device HITL (no code, in progress)
 
 Source: issue #11. Deploy already live: **https://elijahizar.github.io/rutimer/** (push to `main` → CI ~45 s).
 
-Prepare and run a demoable checklist on a real tablet + family (PRD §6):
+**Done (2026-12-09)**: items 1 (PWA standalone) and 2 (audio on Android + iPad) signed off by the family. #13 (task rows overflowing on narrow screens) fixed in `0884a90`; re-test on device.
 
-1. Installable PWA (A2HS) and fully offline: airplane mode → the app loads and keeps data.
-2. Jingles + es-* TTS play on the device (test voice/sfx volume from the Audio card).
+Still to run on the real tablet + family (PRD §6):
+
+1. ✅ Installable PWA (A2HS) and fully offline: airplane mode → the app loads and keeps data.
+2. ✅ Jingles + es-* TTS play on the device (test voice/sfx volume from the Audio card).
 3. Wake lock keeps the screen on during an in-progress task; hiding/returning to the tab recovers it. If the browser doesn't support the API, the Audio card shows the fixed instruction.
 4. Pause and skip task with multiplication gates (Child Mode → parent buttons).
 5. Profile picker with 2 children (simultaneous routines → switch pill).
@@ -37,6 +39,8 @@ If something fails on the real device: do NOT hotfix — open a new issue with a
 - No es-* voices in headless Chromium: voice card shows the degradation notice (expected).
 - `<details>` in Parent Mode: several since #8/#9 — open them by their text (`getByText`), not `locator('summary')`.
 - **git history**: if a commit mixes features from a shared file (e.g. ParentMode with wiring for two features), split it with `reset --soft` + temporary edits + `--amend` BEFORE pushing; each commit must compile on its own.
+- **TimePicker input**: `<input>` default intrinsic width is ~297 px. It must have an explicit width (`w-16`); otherwise every flex row overflows (this was #13: parent task rows off-screen below ~768 px). Grid/flex rows also need `min-w-0` on the item, or `min-width:auto` pins them to min-content and overflows the track.
+- **e2e default viewport is desktop (1280)**: responsive bugs are invisible unless the spec sets a mobile viewport (see `en móvil...` in `routine-editor.spec.ts`).
 
 ## Structure (quick reference, don't read files for this)
 
@@ -44,7 +48,7 @@ If something fails on the real device: do NOT hotfix — open a new issue with a
 - `src/lib/` (all pure + tests): engine (windows/actives/`purgeCutoffKey`), completion (acceptance/marked/missed), signals, session (pause effective clock, ADR-0006), week (week/streak/goal, ADR-0007), routines, voices, audio (FIFO queue), pin.
 - `src/hooks/`: useExecutionEngine (1 Hz recompute from `Date.now()`), useSignals (active/loading/paused), useVoices, **useWakeLock** (request with an in-progress task and no pause; release when losing it/pausing; re-acquire on `visibilitychange`; silent failure).
 - `src/stores/app.ts` (state + actions; `toggleRoutineToday`, purge > 180 days in `init`), `src/db/database.ts` (Dexie v1, `date` index on dayLogs), `src/i18n/es.ts` (ALL copy), `src/types.ts`.
-- `tests/e2e/`: onboarding(4) template(5) editor(8) time-entry(2) dashboard(4) signals(6) done(5) child-session(4) weekly-goal(3) **device(5)** + `helpers.ts` + `stubs.ts` (audio + wake lock).
+- `tests/e2e/`: onboarding(4) template(5) editor(9, incl. mobile-overflow regression) time-entry(2) dashboard(4) signals(6) done(5) child-session(4) weekly-goal(3) **device(5)** + `helpers.ts` + `stubs.ts` (audio + wake lock).
 - `docs/adr/0001–0007` (0006 pause = effective clock; 0007 derived week/streak). `docs/PRD.md` untouchable.
 
 ## Non-negotiable rules (summary)
@@ -53,5 +57,6 @@ No backend/sync/push; IndexedDB, not `localStorage`; times = minutes since midni
 
 ## Latest commits
 
+- `fix: keep parent task rows within narrow viewports` (#13) — TimePicker explicit width + wrapping row + mobile regression spec.
 - `feat: pure purge cutoff helper for log retention` … `test: e2e device reliability specs (wake lock, disable-today, purge)` (#10)
 - `feat: screen wake lock during active tasks with fallback notice` · `feat: per-routine disable-today toggle behind parent gate` · `feat: purge day logs older than 180 days at boot`
