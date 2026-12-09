@@ -233,6 +233,10 @@ export default function ChildMode() {
   const storedLogs = child ? (logsByChild[child.id] ?? []) : []
   const liveLog = dayLog && child && dayLog.childId === child.id ? dayLog : null
   const weekly = weeklyStars(Date.now(), storedLogs, liveLog)
+  const goalPercent =
+    child && child.weeklyGoalStars > 0
+      ? Math.min(100, Math.round((weekly / child.weeklyGoalStars) * 100))
+      : 0
 
   // Celebración de la meta: UNA por semana (marcador persistido en el
   // niño); jingle + confeti + voz en la cola global, sin solapar señales.
@@ -345,16 +349,14 @@ export default function ChildMode() {
           <div
             role="progressbar"
             aria-label={es.childGoalProgressLabel(child.weeklyGoalStars)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={goalPercent}
             className="h-4 overflow-hidden rounded-pill bg-grape/10"
           >
             <div
               className="h-full rounded-pill bg-star"
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.round((weekly / child.weeklyGoalStars) * 100),
-                )}%`,
-              }}
+              style={{ width: `${goalPercent}%` }}
             />
           </div>
           <p className="mt-1 font-extrabold text-ink/70">
@@ -430,13 +432,14 @@ export default function ChildMode() {
           <div
             role="progressbar"
             aria-label={es.childProgressLabel(currentTask.task.name)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(currentTask.progress * 100)}
             className="mt-4 h-4 overflow-hidden rounded-pill bg-grape/10"
           >
             <div
               className="h-full rounded-pill bg-mint"
-              style={{
-                width: `${Math.round(currentTask.progress * 100)}%`,
-              }}
+              style={{ width: `${Math.round(currentTask.progress * 100)}%` }}
             />
           </div>
         </div>
