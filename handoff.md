@@ -1,8 +1,8 @@
 # Handoff — session #13
 
 - **Date**: 2026-12-09 · **Repo**: `/home/elijah/Documents/Projects/rutimer` · **Branch**: `main`, clean, everything pushed.
-- **Closed**: #1–#10, #13, #14, **#15 (contraste WCAG + axe)**, **#16 (foco/teclado + ARIA)**. **Next**: #11 (real-device HITL, NO code) — PWA + audio already signed off; remaining: wake lock, catch-up, 2 real weeks + KPIs.
-- **Standard verification** (if there's code): `npm run build` → `npm run test:unit` (currently 123/123) → `npm run test:e2e` (currently 55/55, includes build) → manual flow on `npm run preview` → commit/push, tick checkboxes + comment ≤ 3 lines.
+- **Closed**: #1–#10, #13, #14, **#15 (contraste WCAG + axe)**, **#16 (foco/teclado + ARIA)**, **#17 (TTS Android: caché + cebado; pendiente verificación en tablet)**. **Next**: #11 (real-device HITL, NO code) — PWA + audio already signed off; remaining: wake lock, catch-up, 2 real weeks + KPIs.
+- **Standard verification** (if there's code): `npm run build` → `npm run test:unit` (currently 123/123) → `npm run test:e2e` (currently 57/57, includes build) → manual flow on `npm run preview` → commit/push, tick checkboxes + comment ≤ 3 lines.
 - ⚠️ `npx playwright test` serves `dist` **without rebuilding**: after editing code, `npm run build` first (or use `npm run test:e2e`). A stale dist produces phantom failures (React #185).
 
 ## #11 — real-device HITL (no code, in progress)
@@ -17,6 +17,7 @@ Still to run on the real tablet + family (PRD §6):
 2. ✅ Jingles + es-* TTS play on the device (test voice/sfx volume from the Audio card).
 3. Wake lock keeps the screen on during an in-progress task; hiding/returning to the tab recovers it. If the browser doesn't support the API, the Audio card shows the fixed instruction.
 4. Pause and skip task with multiplication gates and Escape/backdrop behaviour of the new `<dialog>`.
+   - **TTS (#17)**: on Android, relaunch the PWA cold, tap once (primes speech), then verify task start, 5-min warning and on-time «¡Hecho!» speak. If a cold launch **without any tap** is still silent, open a follow-up for a «toca para activar la voz» notice (do not hotfix).
 5. Profile picker with 2 children (simultaneous routines → switch pill).
 6. Session restoration after reloading mid-routine (keeps pause and progress).
 7. IndexedDB survives reloads and days (stars, streak, goal).
@@ -30,6 +31,7 @@ Audit findings not yet ticketed (only A+B were created): reduced motion ignored 
 
 - **#15**: `axe-core` is a devDependency; `tests/e2e/a11y.spec.ts` audits onboarding, parent mode, PIN gate and child dashboard and requires **0 violations**. Text tokens: `*-deep` for text (`mint-deep`, `coral-deep`, `sky-deep`), `grape` darkened to `#643dff`, `text-ink/70` is the minimum for text, active day chips use `bg-mint text-ink`, destructive confirm uses `bg-coral-deep text-white`.
 - **#16**: `src/components/Modal.tsx` wraps native `<dialog>` + `showModal()`: manual Tab/Shift+Tab wrap, Escape → `onCancel`, background inert, body scroll lock, focus restored to the opener. Both gates use it. Progressbars expose `aria-valuemin/max/now`.
+- **#17**: Android played the jingle but not the TTS. `audio.ts` now warms/caches `es-*` voices (`voiceschanged`) so a transient empty `getVoices()` does not silence cues, and primes `speechSynthesis` with a silent `.` utterance on the first pointer/key gesture (same autoplay policy as `AudioContext`). TTS cases: task start, largest warning only, weekly goal, on-time done, parent «Probar». Task end, smaller warnings, pause/skip/late marks and catch-up of expired warnings are jingle/silent by design.
 
 ## Active gotchas (each one cost a debugging round)
 
@@ -53,6 +55,8 @@ Audit findings not yet ticketed (only A+B were created): reduced motion ignored 
 - **axe false positives during animations**: `animate-enter`/`animate-pop` start at `opacity: 0`, so contrast reads composited light colors. `settleAnimations()` awaits finite `document.getAnimations()` before running axe; infinite `float` is excluded via `endTime !== Infinity`.
 - **Native `<dialog>` has implicit `role=dialog`**: CSS `[role="dialog"]` does NOT match it. Use `dialog` or `getByRole('dialog')` in tests. `showModal()` gives inert background but Tab can reach browser chrome; `Modal` wraps Tab manually. Body scroll and opener focus are handled in its effect cleanup.
 - **Contrast tokens**: base `mint`/`coral`/`sky` are fills only, never text (1.6–2.8:1). `grape` `#643dff` passes on white/cream and `/10` tints (hover tints use `text-grape-deep`); `text-ink/70` is the lightest passing ink. Re-run `a11y.spec.ts` after any color change.
+- **TTS primer vs stubs**: the first real gesture speaks a `.` at volume 0. `installAudioStub` **ignores volume 0**, so `readSignals` keeps containing only audible cues; `voice.spec.ts` has its own voice stub that records the primer. If you add another silent cue, it won't show in `readSignals` either — that's intentional.
+- **Android voices**: never call `getVoices()` directly for cue playback; use `readSpanishVoices()` (cache + `voiceschanged`). An empty `getVoices()` must not mean «no voice» while the cache has one.
 
 ## Structure (quick reference, don't read files for this)
 
@@ -60,8 +64,8 @@ Audit findings not yet ticketed (only A+B were created): reduced motion ignored 
 - `src/lib/` (all pure + tests): engine (windows/actives/`purgeCutoffKey`), completion (acceptance/marked/missed), signals, session (pause effective clock, ADR-0006), week (week/streak/goal, ADR-0007), routines, voices, audio (FIFO queue), pin.
 - `src/hooks/`: useExecutionEngine (1 Hz recompute from `Date.now()`), useSignals (active/loading/paused), useVoices, useWakeLock.
 - `src/stores/app.ts` (state + actions; `toggleRoutineToday`, purge > 180 days in `init`), `src/db/database.ts` (Dexie v1, `date` index), `src/i18n/es.ts` (ALL copy), `src/types.ts`.
-- `tests/e2e/`: onboarding(4) template(5) editor(9) time-entry(2) dashboard(4) signals(7) done(5) child-session(4) weekly-goal(3) device(5) **a11y(4)** **dialog(3)** + `helpers.ts` + `stubs.ts`.
-- `docs/adr/0001–0007` (0006 pause = effective clock; 0007 derived week/streak). `docs/PRD.md` untouchable.
+- `tests/e2e/`: onboarding(4) template(5) editor(9) time-entry(2) dashboard(4) signals(7) done(5) child-session(4) weekly-goal(3) device(5) **a11y(4)** **dialog(3)** **voice(2)** + `helpers.ts` + `stubs.ts`.
+- `docs/adr/0001–0007` (0005 audio queue + voice warmup; 0006 pause = effective clock; 0007 derived week/streak). `docs/PRD.md` untouchable.
 
 ## Non-negotiable rules (summary)
 
@@ -69,6 +73,7 @@ No backend/sync/push; IndexedDB, not `localStorage`; times = minutes since midni
 
 ## Latest commits
 
+- `fix: warm and unlock TTS for Android cold starts` (#17) — cached `es-*` voices + silent primer on first gesture; `voice.spec.ts`; stub ignores volume-0 cues.
 - `fix: trap focus and expose progress values in dialogs` (#16) — native `Modal`, Tab wrap, Escape, inert + scroll lock + focus restore; progressbar ARIA values.
 - `fix: meet WCAG AA contrast and add axe e2e audit` (#15) — `*-deep` text tokens, ink/70, `a11y.spec.ts` with axe injected via init script.
 - `docs: handoff for #14 mobile editor fixes` · `fix: enlarge mobile editor fields and contain audio settings` (#14)
