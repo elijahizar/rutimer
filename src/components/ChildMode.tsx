@@ -5,10 +5,12 @@ import { es } from '../i18n/es'
 import { enqueueCues } from '../lib/audio'
 import { inferMissed, markableTaskAt, starsEarned } from '../lib/completion'
 import { formatCountdown, minutesSinceMidnight } from '../lib/engine'
+import { weekKey, weeklyStars } from '../lib/week'
 import { useAppStore } from '../stores/app'
 import { DEFAULT_SETTINGS, type RoutineTask } from '../types'
 import Avatar from './Avatar'
 import ChildPicker from './ChildPicker'
+import Confetti from './Confetti'
 import QuickGate from './QuickGate'
 import TaskIcon from './TaskIcon'
 import { formatMinutes } from './TimePicker'
@@ -127,6 +129,9 @@ export default function ChildMode() {
   const skipTask = useAppStore((state) => state.skipTask)
   const pauseRoutine = useAppStore((state) => state.pauseRoutine)
   const resumeRoutine = useAppStore((state) => state.resumeRoutine)
+  const logsByChild = useAppStore((state) => state.logsByChild)
+  const loadChildLogs = useAppStore((state) => state.loadChildLogs)
+  const markGoalCelebrated = useAppStore((state) => state.markGoalCelebrated)
 
   // Niños con rutina en ventana (US-7): resueltos ANTES de elegir perfil.
   const activeIds = useActiveChildIds()
@@ -158,6 +163,11 @@ export default function ChildMode() {
       void selectChild(child.id)
     }
   }, [child, settings?.lastChildId, selectChild])
+
+  // Historial del niño: alimenta la meta semanal (semana estelar, US-4).
+  useEffect(() => {
+    if (child) void loadChildLogs(child.id)
+  }, [child, loadChildLogs])
 
   const engine = useExecutionEngine(child?.id)
 
@@ -213,6 +223,42 @@ export default function ChildMode() {
       ? markableTaskAt(now, active, markedTaskIds)
       : null
   const stars = starsEarned(dayLog?.entries ?? [])
+
+  // Semana estelar (US-4): estrellas de lunes a hoy; el log vivo de hoy
+  // es más fresco que la copia de Dexie.
+  const storedLogs = child ? (logsByChild[child.id] ?? []) : []
+  const liveLog = dayLog && child && dayLog.childId === child.id ? dayLog : null
+  const weekly = weeklyStars(Date.now(), storedLogs, liveLog)
+
+  // Celebración de la meta: UNA por semana (marcador persistido en el
+  // niño); jingle + confeti + voz en la cola global, sin solapar señales.
+  const [goalParty, setGoalParty] = useState(false)
+  useEffect(() => {
+    if (!child || child.weeklyGoalStars <= 0) return
+    if (weekly < child.weeklyGoalStars) return
+    const key = weekKey(Date.now())
+    if (child.goalCelebratedWeek === key) return
+
+    setGoalParty(true)
+    setTimeout(() => setGoalParty(false), 2500)
+    enqueueCues(
+      [
+        { type: 'jingle', jingle: 'goal-reached' },
+        {
+          type: 'tts',
+          text: child.goalRewardText
+            ? es.voiceGoalReached(child.goalRewardText)
+            : es.voiceGoalReachedDefault,
+        },
+      ],
+      {
+        sfxVolume: settings?.volumes.sfx ?? DEFAULT_SETTINGS.volumes.sfx,
+        voiceVolume: settings?.volumes.voice ?? DEFAULT_SETTINGS.volumes.voice,
+        ttsVoiceId: settings?.ttsVoiceId,
+      },
+    )
+    void markGoalCelebrated(child.id, key)
+  }, [child, weekly, settings, markGoalCelebrated])
 
   const handleDone = () => {
     if (!markable || !child) return
@@ -288,6 +334,43 @@ export default function ChildMode() {
         <p className="mt-2 inline-flex rounded-pill bg-sun/30 px-4 py-1.5 font-extrabold text-ink">
           {es.routinePaused}
         </p>
+      )}
+
+      {child.weeklyGoalStars > 0 && (
+        <div className="mt-3">
+          <div
+            role="progressbar"
+            aria-label={es.childGoalProgressLabel(child.weeklyGoalStars)}
+            className="h-4 overflow-hidden rounded-pill bg-grape/10"
+          >
+            <div
+              className="h-full rounded-pill bg-star"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round((weekly / child.weeklyGoalStars) * 100),
+                )}%`,
+              }}
+            />
+          </div>
+          <p className="mt-1 font-extrabold text-ink/70">
+            {es.childGoalProgress(weekly, child.weeklyGoalStars)}
+          </p>
+          {child.goalRewardText && (
+            <p className="mt-0.5 text-sm font-bold text-grape">
+              {es.childGoalReward(child.goalRewardText)}
+            </p>
+          )}
+        </div>
+      )}
+
+      {goalParty && (
+        <div>
+          <Confetti />
+          <p className="animate-pop mt-2 text-2xl font-black text-mint">
+            {es.goalCelebrationTitle}
+          </p>
+        </div>
       )}
 
       {/* Acciones de padre del día (gate rápido de multiplicación). */}

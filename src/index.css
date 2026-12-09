@@ -30,6 +30,8 @@
   --animate-enter: enter 0.4s ease-out;
   /* Estrella del «¡Hecho!»: vuela del botón hacia el contador y se funde. */
   --animate-star-fly: star-fly 0.7s ease-out forwards;
+  /* Confeti de la meta semanal: cae, gira y se desvanece (US-4). */
+  --animate-confetti-fall: confetti-fall 1.8s ease-in forwards;
 
   @keyframes pop {
     0% {
@@ -84,6 +86,17 @@
     100% {
       opacity: 0;
       transform: scale(1.15) translateY(-55vh);
+    }
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      opacity: 1;
+      transform: translateY(-4vh) rotate(0deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(72vh) rotate(540deg);
     }
   }
 }
