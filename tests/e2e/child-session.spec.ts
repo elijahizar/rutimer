@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { installAudioStub, readSignals } from './stubs'
 import type { TemplateId } from '../../src/data/templates'
 import { es } from '../../src/i18n/es'
 import { completeOnboarding, readIndexedDB } from './helpers'
@@ -13,106 +14,6 @@ import { completeOnboarding, readIndexedDB } from './helpers'
  * Noche (todos los días): Cenar 19:30–20:00, Bañarse 20:00–20:20,
  * Pijama 20:20–20:25, Dientes 20:30–20:35, Cuento 20:40–20:55.
  */
-
-interface SignalEvent {
-  type: 'jingle' | 'tts'
-  id?: string
-  text?: string
-  voice?: string
-}
-
-const JINGLE_BYTES: Record<string, string> = {
-  '80306': 'task-start',
-  '52966': 'pre-warning',
-  '56492': 'task-change',
-  '95300': 'celebration',
-  '97948': 'goal-reached',
-  '37970': 'bonus',
-}
-
-async function installAudioStub(page: Page): Promise<void> {
-  await page.addInitScript((jingleBytes) => {
-    const signals: Array<Record<string, string>> = []
-    Object.assign(window, { __signals: signals })
-
-    class FakeBufferSource {
-      buffer: { id: string } | null = null
-      onended: (() => void) | null = null
-      connect() {
-        return { connect() {} }
-      }
-      start() {
-        signals.push({ type: 'jingle', id: this.buffer?.id ?? 'unknown' })
-        this.onended?.()
-      }
-    }
-
-    class FakeAudioContext {
-      state = 'running'
-      destination = {}
-      resume() {
-        return Promise.resolve()
-      }
-      decodeAudioData(buffer: ArrayBuffer) {
-        const id = jingleBytes[String(buffer.byteLength)] ?? 'unknown'
-        return Promise.resolve({ id, duration: 0.6 })
-      }
-      createBufferSource() {
-        return new FakeBufferSource()
-      }
-      createGain() {
-        return { gain: { value: 1 }, connect() {} }
-      }
-    }
-    Object.assign(window, { AudioContext: FakeAudioContext })
-
-    class FakeUtterance {
-      text: string
-      volume = 1
-      lang = ''
-      voice: { voiceURI: string } | null = null
-      onend: (() => void) | null = null
-      onerror: (() => void) | null = null
-      constructor(text: string) {
-        this.text = text
-      }
-    }
-    Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance })
-
-    const fakeVoices = [
-      { voiceURI: 'es-ES-local', name: 'Spanish Local', lang: 'es-ES', localService: true },
-      { voiceURI: 'es-MX-cloud', name: 'Spanish MX', lang: 'es-MX', localService: false },
-    ]
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: {
-        getVoices: () => fakeVoices,
-        speak: (utterance: {
-          text: string
-          voice: { voiceURI: string } | null
-          onend: (() => void) | null
-        }) => {
-          signals.push({
-            type: 'tts',
-            text: utterance.text,
-            voice: utterance.voice?.voiceURI ?? '',
-          })
-          utterance.onend?.()
-        },
-        cancel() {},
-        addEventListener() {},
-        removeEventListener() {},
-      },
-    })
-  }, JINGLE_BYTES)
-}
-
-async function readSignals(page: Page): Promise<SignalEvent[]> {
-  return page.evaluate(
-    () =>
-      (window as unknown as { __signals?: SignalEvent[] }).__signals ?? [],
-  )
-}
 
 /** Martes 2026-12-08 (noche: todos los días) a las HH:MM:SS locales. */
 function at(hour: number, minute: number, second = 0): number {
