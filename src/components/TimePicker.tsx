@@ -104,7 +104,7 @@ export default function TimePicker({ minutes, onChange, label }: TimePickerProps
             step(-STEP)
           }
         }}
-        className="w-16 rounded-pill bg-grape/10 px-1 py-1 text-center text-lg font-black tabular-nums text-ink outline-grape"
+        className="w-20 rounded-pill bg-grape/10 px-1 py-1 text-center text-xl font-black tabular-nums text-ink outline-grape"
       />
       <button
         type="button"

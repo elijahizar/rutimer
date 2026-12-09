@@ -188,3 +188,18 @@ test('ajustes del padre: selector de voz con «Probar» y pre-avisos editables',
     .poll(async () => (await readIndexedDB(page)).settings)
     .toMatchObject({ ttsVoiceId: 'es-MX-cloud', warningsMin: [6, 1] })
 })
+
+test('en móvil el bloque de audio no desborda a la derecha', async ({ page }) => {
+  const width = 360
+  await installAudioStub(page)
+  await page.setViewportSize({ width, height: 812 })
+  await completeOnboarding(page)
+
+  // Con voces es-* (stub) se renderiza el selector + «Probar», el caso ancho.
+  await expect(page.locator('#voice-select')).toBeVisible()
+
+  const documentWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  )
+  expect(documentWidth).toBeLessThanOrEqual(width)
+})

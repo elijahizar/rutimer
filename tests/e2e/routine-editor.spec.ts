@@ -231,7 +231,7 @@ test('eliminar una rutina pide confirmación y persiste', async ({ page }) => {
 test('en móvil las filas de tareas no desbordan a la derecha', async ({
   page,
 }) => {
-  const width = 375
+  const width = 360
   await page.setViewportSize({ width, height: 812 })
   await completeOnboarding(page)
   await applyTemplate(page, 'morning-school')
@@ -256,6 +256,10 @@ test('en móvil las filas de tareas no desbordan a la derecha', async ({
     expect(box.left).toBeGreaterThanOrEqual(0)
     expect(box.right).toBeLessThanOrEqual(width)
   }
+
+  // El input de hora sigue siendo cómodo, no un campo diminuto.
+  const timeInput = await rows.first().getByRole('textbox').boundingBox()
+  expect(timeInput?.width).toBeGreaterThanOrEqual(76)
 })
 
 test('el editor solo está disponible tras validar el PIN del padre', async ({

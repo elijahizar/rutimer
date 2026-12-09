@@ -64,7 +64,7 @@ export default function TaskRow({
     >
       {/* En pantallas estrechas el grupo de la hora (ancho fijo) baja a una
           segunda línea en vez de desbordar la tarjeta. */}
-      <span className="flex min-w-0 flex-1 basis-40 items-center gap-2">
+      <span className="flex min-w-0 flex-1 basis-40 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           aria-label={es.dragHandle(task.name)}
@@ -81,7 +81,7 @@ export default function TaskRow({
           </svg>
         </button>
 
-        <TaskIcon iconId={task.iconId} className="size-7 shrink-0 text-grape" />
+        <TaskIcon iconId={task.iconId} className="size-6 shrink-0 text-grape sm:size-7" />
 
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {editingName ? (
@@ -105,7 +105,7 @@ export default function TaskRow({
               type="button"
               aria-label={es.renameTask(task.name)}
               onClick={() => setEditingName(true)}
-              className="w-full truncate text-left font-bold"
+              className="w-full break-words text-left font-bold leading-tight"
             >
               {task.name}
             </button>

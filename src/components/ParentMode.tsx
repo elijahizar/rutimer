@@ -125,23 +125,25 @@ function WarningsRow({ values, disabled, onChange }: WarningsRowProps) {
   return (
     <div>
       <span className="text-sm font-bold text-ink/70">{es.warningsTitle}</span>
-      <div className="mt-2 grid gap-2">
+      <div className="mt-2 grid grid-cols-1 gap-2">
         {values.map((minutes, index) => (
           <div
             key={index}
-            className="flex items-center justify-between gap-2 rounded-blob bg-white p-2 shadow-cartoon"
+            className="flex items-center gap-2 rounded-blob bg-white p-2 shadow-cartoon"
           >
-            <span className="pl-2 text-sm font-extrabold text-grape">
-              {es.warningSlotLabel(index + 1)}
-            </span>
-            <span
-              className={`text-sm font-bold tabular-nums ${
-                minutes === 0 ? 'text-ink/40' : 'text-ink/70'
-              }`}
-            >
-              {minutes === 0 ? es.warningOff : es.warningMinutesLabel(minutes)}
-            </span>
-            <div className="flex gap-1">
+            <div className="min-w-0 flex-1 pl-2">
+              <span className="block text-sm font-extrabold text-grape">
+                {es.warningSlotLabel(index + 1)}
+              </span>
+              <span
+                className={`block text-sm font-bold tabular-nums ${
+                  minutes === 0 ? 'text-ink/40' : 'text-ink/70'
+                }`}
+              >
+                {minutes === 0 ? es.warningOff : es.warningMinutesLabel(minutes)}
+              </span>
+            </div>
+            <div className="flex shrink-0 gap-1">
               <button
                 type="button"
                 aria-label={es.warningLess}
@@ -208,7 +210,7 @@ export default function ParentMode() {
     children[0]
 
   return (
-    <section className="rounded-card bg-white p-6 shadow-cartoon sm:p-8">
+    <section className="rounded-card bg-white p-4 shadow-cartoon sm:p-8">
       <h2 className="text-3xl font-black text-grape">{es.parentTitle}</h2>
       <p className="mt-2 max-w-prose font-semibold text-ink/70">
         {es.parentIntro}
@@ -236,7 +238,7 @@ export default function ParentMode() {
         )}
       </div>
 
-      <div className="mt-4 rounded-blob bg-cream p-5">
+      <div className="mt-4 rounded-blob bg-cream p-3 sm:p-5">
         <h3 className="text-lg font-extrabold">{es.routinesTitle}</h3>
         <p className="mt-1 text-xs font-semibold text-ink/55">{es.routinesHint}</p>
 
@@ -254,7 +256,7 @@ export default function ParentMode() {
           return (
             <div
               key={profile.id}
-              className="mt-4 rounded-blob bg-white p-4 shadow-cartoon"
+              className="mt-4 rounded-blob bg-white p-3 shadow-cartoon sm:p-4"
             >
               <div className="flex items-center gap-3">
                 <Avatar
@@ -371,10 +373,10 @@ export default function ParentMode() {
         </details>
       </div>
 
-      <div className="mt-6 rounded-blob bg-cream p-5">
+      <div className="mt-6 rounded-blob bg-cream p-3 sm:p-5">
         <h3 className="text-lg font-extrabold">{es.audioCardTitle}</h3>
 
-        <div className="mt-4 grid gap-5">
+        <div className="mt-4 grid grid-cols-1 gap-5">
           <VolumeRow
             label={es.volumeSfxLabel}
             value={settings?.volumes.sfx ?? 0.8}
