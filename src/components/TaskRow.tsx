@@ -69,7 +69,7 @@ export default function TaskRow({
           type="button"
           aria-label={es.dragHandle(task.name)}
           onPointerDown={onHandlePointerDown}
-          className="shrink-0 cursor-grab touch-none rounded-pill p-1 text-ink/35 transition-colors hover:bg-cream hover:text-grape active:cursor-grabbing"
+          className="shrink-0 cursor-grab touch-none rounded-pill p-1 text-ink/60 transition-colors hover:bg-cream hover:text-grape active:cursor-grabbing"
         >
           <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
             <circle cx="9" cy="6" r="1.6" />
@@ -111,7 +111,7 @@ export default function TaskRow({
             </button>
           )}
           {overlapping && (
-            <span className="w-fit rounded-pill bg-coral/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-coral">
+            <span className="w-fit rounded-pill bg-coral/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-coral-deep">
               {es.taskOverlaps}
             </span>
           )}
@@ -121,7 +121,7 @@ export default function TaskRow({
           type="button"
           aria-label={es.removeTask(task.name)}
           onClick={onRemove}
-          className="shrink-0 rounded-pill p-1.5 text-ink/35 transition-colors hover:bg-coral/10 hover:text-coral"
+          className="shrink-0 rounded-pill p-1.5 text-ink/60 transition-colors hover:bg-coral/10 hover:text-coral-deep"
         >
           <svg
             viewBox="0 0 24 24"

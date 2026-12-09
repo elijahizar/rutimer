@@ -97,7 +97,7 @@ export default function AddTaskForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-pill bg-cream px-4 py-2 font-extrabold text-ink/60 hover:bg-grape/10"
+            className="rounded-pill bg-cream px-4 py-2 font-extrabold text-ink/70 hover:bg-grape/10"
           >
             {es.addTaskCancel}
           </button>

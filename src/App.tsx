@@ -12,7 +12,7 @@ function BootScreen() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-cream text-ink">
       <Logo className="size-16 animate-float" />
-      <p className="font-bold text-ink/60">{es.bootLoading}</p>
+      <p className="font-bold text-ink/70">{es.bootLoading}</p>
     </div>
   )
 }
@@ -56,7 +56,7 @@ function AppShell() {
           <Logo className="size-11" />
           <div className="leading-tight">
             <h1 className="text-2xl font-black tracking-tight">{es.appName}</h1>
-            <p className="text-sm font-semibold text-ink/60">{es.tagline}</p>
+            <p className="text-sm font-semibold text-ink/70">{es.tagline}</p>
           </div>
         </div>
 

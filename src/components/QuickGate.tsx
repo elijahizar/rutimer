@@ -84,7 +84,7 @@ export default function QuickGate({ onPass, onCancel }: QuickGateProps) {
           </div>
 
           {error && (
-            <p className="text-sm font-bold text-coral" role="alert">
+            <p className="text-sm font-bold text-coral-deep" role="alert">
               {es.quickGateError}
             </p>
           )}

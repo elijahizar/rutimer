@@ -112,7 +112,7 @@ function ActionPill({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-pill bg-grape/10 px-4 py-2 text-sm font-extrabold text-grape transition-colors hover:bg-grape/20 active:scale-[0.98]"
+      className="rounded-pill bg-grape/10 px-4 py-2 text-sm font-extrabold text-grape transition-colors hover:bg-grape/20 hover:text-grape-deep active:scale-[0.98]"
     >
       {children}
     </button>
@@ -371,7 +371,7 @@ export default function ChildMode() {
       {goalParty && (
         <div>
           <Confetti />
-          <p className="animate-pop mt-2 text-2xl font-black text-mint">
+          <p className="animate-pop mt-2 text-2xl font-black text-mint-deep">
             {es.goalCelebrationTitle}
           </p>
         </div>
@@ -442,7 +442,7 @@ export default function ChildMode() {
         </div>
       ) : active && nextTask ? (
         <div className="mt-2">
-          <p className="mt-4 font-extrabold text-mint">{es.childUpNext}</p>
+          <p className="mt-4 font-extrabold text-mint-deep">{es.childUpNext}</p>
           <TaskHeadline task={nextTask.task} />
           <p className="mt-2 inline-block rounded-pill bg-sun/30 px-4 py-2 font-extrabold tabular-nums text-ink">
             {es.childStartsIn(formatCountdown(nextTask.startsInMs))}
@@ -450,7 +450,7 @@ export default function ChildMode() {
         </div>
       ) : active ? (
         // Gracia posterior: la rutina de hoy ya no tiene tareas por venir.
-        <p className="mt-6 inline-block rounded-pill bg-mint/20 px-4 py-2 font-extrabold text-mint">
+        <p className="mt-6 inline-block rounded-pill bg-mint/20 px-4 py-2 font-extrabold text-mint-deep">
           {es.childRoutineDone}
         </p>
       ) : (

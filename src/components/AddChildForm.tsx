@@ -35,7 +35,7 @@ export default function AddChildForm() {
       <summary className="cursor-pointer font-extrabold text-grape">
         {es.addChildTitle}
       </summary>
-      <p className="mt-1 text-xs font-semibold text-ink/55">
+      <p className="mt-1 text-xs font-semibold text-ink/70">
         {es.addChildIntro}
       </p>
 
@@ -60,7 +60,7 @@ export default function AddChildForm() {
               setName(event.currentTarget.value)
               setNameError(false)
             }}
-            className={`mt-2 w-full rounded-blob border-2 bg-white px-4 py-3 text-lg font-bold text-ink outline-none transition placeholder:font-semibold placeholder:text-ink/30 focus:ring-4 ${
+            className={`mt-2 w-full rounded-blob border-2 bg-white px-4 py-3 text-lg font-bold text-ink outline-none transition placeholder:font-semibold placeholder:text-ink/70 focus:ring-4 ${
               nameError
                 ? 'border-coral focus:border-coral focus:ring-coral/20'
                 : 'border-ink/10 focus:border-grape focus:ring-grape/20'
@@ -69,7 +69,7 @@ export default function AddChildForm() {
           {nameError && (
             <p
               id="new-child-name-error"
-              className="mt-1 text-sm font-bold text-coral"
+              className="mt-1 text-sm font-bold text-coral-deep"
               role="alert"
             >
               {es.childNameError}
@@ -102,7 +102,7 @@ export default function AddChildForm() {
                     className="size-14 sm:size-16"
                     decorative
                   />
-                  <span className="mt-1 block text-[0.65rem] font-extrabold text-ink/60">
+                  <span className="mt-1 block text-[0.65rem] font-extrabold text-ink/70">
                     {es.avatarNames[avatar.id]}
                   </span>
                 </button>

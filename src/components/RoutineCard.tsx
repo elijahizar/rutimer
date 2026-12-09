@@ -140,7 +140,7 @@ export default function RoutineCard({
 
   const conflictBadge =
     conflicts.length > 0 ? (
-      <span className="rounded-pill bg-coral/15 px-3 py-1 text-xs font-black text-coral">
+      <span className="rounded-pill bg-coral/15 px-3 py-1 text-xs font-black text-coral-deep">
         {es.routineConflicts(conflicts.map((other) => other.name).join(', '))}
       </span>
     ) : null
@@ -153,7 +153,7 @@ export default function RoutineCard({
         {conflictBadge}
         <span
           className={`ml-auto rounded-pill px-3 py-1 text-xs font-black ${
-            disabledToday ? 'bg-coral/15 text-coral' : 'bg-mint/20 text-mint'
+            disabledToday ? 'bg-coral/15 text-coral-deep' : 'bg-mint/20 text-mint-deep'
           }`}
         >
           {disabledToday ? es.routineDisabledToday : es.routineActive}
@@ -164,14 +164,14 @@ export default function RoutineCard({
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="text-xs font-bold text-ink/40 underline transition-colors hover:text-coral"
+          className="text-xs font-bold text-ink/70 underline transition-colors hover:text-coral-deep"
         >
           {es.deleteRoutine}
         </button>
         <button
           type="button"
           onClick={onToggleToday}
-          className="text-xs font-bold text-ink/40 underline transition-colors hover:text-grape"
+          className="text-xs font-bold text-ink/70 underline transition-colors hover:text-grape"
         >
           {disabledToday ? es.routineEnableToday : es.routineDisableToday}
         </button>
@@ -181,20 +181,20 @@ export default function RoutineCard({
           role="alert"
           className="mt-2 flex flex-wrap items-center gap-2 rounded-blob bg-coral/10 p-3"
         >
-          <p className="min-w-40 flex-1 text-sm font-bold text-coral">
+          <p className="min-w-40 flex-1 text-sm font-bold text-coral-deep">
             {es.deleteRoutineConfirm}
           </p>
           <button
             type="button"
             onClick={() => setConfirmDelete(false)}
-            className="rounded-pill bg-white px-4 py-2 text-sm font-extrabold text-ink/60"
+            className="rounded-pill bg-white px-4 py-2 text-sm font-extrabold text-ink/70"
           >
             {es.deleteRoutineCancel}
           </button>
           <button
             type="button"
             onClick={onDelete}
-            className="rounded-pill bg-coral px-4 py-2 text-sm font-extrabold text-white shadow-cartoon"
+            className="rounded-pill bg-coral-deep px-4 py-2 text-sm font-extrabold text-white shadow-cartoon"
           >
             {es.deleteRoutineConfirmYes}
           </button>

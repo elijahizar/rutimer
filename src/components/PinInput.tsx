@@ -56,7 +56,7 @@ export default function PinInput({
         }`}
       />
       {hint && (
-        <p id={hintId} className="mt-1 text-xs font-semibold text-ink/55">
+        <p id={hintId} className="mt-1 text-xs font-semibold text-ink/70">
           {hint}
         </p>
       )}

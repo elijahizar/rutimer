@@ -70,7 +70,7 @@ export default function TimePicker({ minutes, onChange, label }: TimePickerProps
   }
 
   const buttonBase =
-    'size-11 shrink-0 rounded-pill bg-grape/10 font-black text-grape transition-transform active:scale-95 hover:bg-grape/20'
+    'size-11 shrink-0 rounded-pill bg-grape/10 font-black text-grape transition-transform active:scale-95 hover:bg-grape/20 hover:text-grape-deep'
 
   return (
     <div role="group" aria-label={label} className="flex items-center gap-1.5">

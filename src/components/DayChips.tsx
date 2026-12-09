@@ -23,8 +23,8 @@ export default function DayChips({ days, onToggle }: DayChipsProps) {
             onClick={() => onToggle(day)}
             className={`size-11 rounded-pill text-base font-black transition-transform active:scale-95 ${
               active
-                ? 'bg-mint text-white shadow-cartoon'
-                : 'bg-white text-ink/60 hover:bg-cream'
+                ? 'bg-mint text-ink shadow-cartoon'
+                : 'bg-white text-ink/70 hover:bg-cream'
             }`}
           >
             {es.dayLetters[day]}

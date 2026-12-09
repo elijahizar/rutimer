@@ -27,7 +27,7 @@ function VolumeRow({ label, value, disabled, onChange }: VolumeRowProps) {
     <label className="block">
       <span className="flex items-center justify-between text-sm font-bold text-ink/70">
         {label}
-        <span className="tabular-nums text-ink/50">{Math.round(value * 100)}%</span>
+        <span className="tabular-nums text-ink/70">{Math.round(value * 100)}%</span>
       </span>
       <input
         type="range"
@@ -65,8 +65,8 @@ function VoiceRow({ voices, selected, disabled, onSelect, onTest }: VoiceRowProp
         <span className="text-sm font-bold text-ink/70">
           {es.voiceSelectorLabel}
         </span>
-        <p className="mt-1 text-sm font-bold text-coral">{es.voiceNone}</p>
-        <p className="mt-1 text-xs font-semibold text-ink/55">
+        <p className="mt-1 text-sm font-bold text-coral-deep">{es.voiceNone}</p>
+        <p className="mt-1 text-xs font-semibold text-ink/70">
           {es.voiceNoneHint}
         </p>
       </div>
@@ -137,7 +137,7 @@ function WarningsRow({ values, disabled, onChange }: WarningsRowProps) {
               </span>
               <span
                 className={`block text-sm font-bold tabular-nums ${
-                  minutes === 0 ? 'text-ink/40' : 'text-ink/70'
+                  minutes === 0 ? 'text-ink/70' : 'text-ink/70'
                 }`}
               >
                 {minutes === 0 ? es.warningOff : es.warningMinutesLabel(minutes)}
@@ -222,7 +222,7 @@ export default function ParentMode() {
           <div>
             <h3 className="text-lg font-extrabold">{es.parentProfileTitle}</h3>
             <p className="text-xl font-black text-grape">{child.name}</p>
-            <p className="mt-1 text-xs font-semibold text-ink/55">
+            <p className="mt-1 text-xs font-semibold text-ink/70">
               {es.parentProfileHint}
             </p>
           </div>
@@ -231,16 +231,16 @@ export default function ParentMode() {
 
       <div className="mt-2 min-h-6" aria-live="polite">
         {status === 'error' && (
-          <p className="text-sm font-bold text-coral">{es.loadError}</p>
+          <p className="text-sm font-bold text-coral-deep">{es.loadError}</p>
         )}
         {showSaved && (
-          <p className="animate-pop text-sm font-bold text-mint">{es.saved}</p>
+          <p className="animate-pop text-sm font-bold text-mint-deep">{es.saved}</p>
         )}
       </div>
 
       <div className="mt-4 rounded-blob bg-cream p-3 sm:p-5">
         <h3 className="text-lg font-extrabold">{es.routinesTitle}</h3>
-        <p className="mt-1 text-xs font-semibold text-ink/55">{es.routinesHint}</p>
+        <p className="mt-1 text-xs font-semibold text-ink/70">{es.routinesHint}</p>
 
         {children.map((profile) => {
           const profileRoutines = routines.filter(
@@ -270,7 +270,7 @@ export default function ParentMode() {
               {profileRoutines.length === 0 ? (
                 <div className="mt-4 rounded-blob border-2 border-dashed border-grape/30 bg-cream p-4">
                   <p className="font-extrabold">{es.templateCtaTitle}</p>
-                  <p className="mt-1 text-sm font-semibold text-ink/60">
+                  <p className="mt-1 text-sm font-semibold text-ink/70">
                     {es.templateCtaIntro}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export default function ParentMode() {
                   ))}
                   {availableTemplates.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-ink/50">
+                      <span className="text-xs font-bold text-ink/70">
                         {es.addTemplateTitle}
                       </span>
                       {availableTemplates.map((template) => (
@@ -345,7 +345,7 @@ export default function ParentMode() {
           <summary className="cursor-pointer font-extrabold">
             {es.libraryTitle}
           </summary>
-          <p className="mt-1 text-xs font-semibold text-ink/55">
+          <p className="mt-1 text-xs font-semibold text-ink/70">
             {es.libraryHint}
           </p>
           <ul
@@ -364,7 +364,7 @@ export default function ParentMode() {
                 <span className="min-w-0 flex-1 truncate text-sm font-bold">
                   {es.taskNames[task.id]}
                 </span>
-                <span className="text-xs font-semibold tabular-nums text-ink/50">
+                <span className="text-xs font-semibold tabular-nums text-ink/70">
                   {es.taskDuration(task.suggestedMinutes)}
                 </span>
               </li>
@@ -406,7 +406,7 @@ export default function ParentMode() {
         </div>
 
         {!isWakeLockSupported() && (
-          <p className="mt-4 rounded-pill bg-coral/10 px-4 py-2 text-sm font-bold text-coral">
+          <p className="mt-4 rounded-pill bg-coral/10 px-4 py-2 text-sm font-bold text-coral-deep">
             {es.wakeLockUnsupported}
           </p>
         )}

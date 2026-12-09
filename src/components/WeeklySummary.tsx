@@ -31,17 +31,17 @@ const WEEK_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
 
 function markClasses(entry: DayLogEntry): string {
   if (entry.status === 'missed' && entry.untracked) {
-    return 'bg-ink/5 text-ink/30'
+    return 'bg-ink/5 text-ink/70'
   }
   switch (entry.status) {
     case 'on_time':
-      return 'bg-mint/20 text-mint'
+      return 'bg-mint/20 text-mint-deep'
     case 'late':
       return 'bg-sun/30 text-ink'
     case 'missed':
-      return 'bg-coral/15 text-coral'
+      return 'bg-coral/15 text-coral-deep'
     case 'skipped':
-      return 'bg-ink/5 text-ink/40'
+      return 'bg-ink/5 text-ink/70'
   }
 }
 
@@ -147,16 +147,16 @@ export default function WeeklySummary({ child }: WeeklySummaryProps) {
         <span className="rounded-pill bg-star/25 px-3 py-1.5 text-sm font-extrabold text-ink">
           {es.weekStarsChip(stars)}
         </span>
-        <span className="rounded-pill bg-mint/20 px-3 py-1.5 text-sm font-extrabold text-mint">
+        <span className="rounded-pill bg-mint/20 px-3 py-1.5 text-sm font-extrabold text-mint-deep">
           {es.weekStreakChip(streak.current)}
         </span>
-        <span className="rounded-pill bg-sky/20 px-3 py-1.5 text-sm font-extrabold text-sky">
+        <span className="rounded-pill bg-sky/20 px-3 py-1.5 text-sm font-extrabold text-sky-deep">
           {es.weekBestChip(streak.best)}
         </span>
       </div>
 
       {!hasAnything && (
-        <p className="mt-3 text-sm font-semibold text-ink/55">{es.weekEmpty}</p>
+        <p className="mt-3 text-sm font-semibold text-ink/70">{es.weekEmpty}</p>
       )}
 
       {todayEntries.length > 0 && (
@@ -180,11 +180,11 @@ export default function WeeklySummary({ child }: WeeklySummaryProps) {
                   {taskById.get(entry.taskId)?.name ?? es.weekUnknownTask}
                 </span>
                 {entry.status === 'missed' && entry.untracked && (
-                  <span className="rounded-pill bg-ink/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-ink/50">
+                  <span className="rounded-pill bg-ink/10 px-2 py-0.5 text-[0.65rem] font-extrabold text-ink/70">
                     {es.untrackedLabel}
                   </span>
                 )}
-                <span className="text-xs font-semibold text-ink/50">
+                <span className="text-xs font-semibold text-ink/70">
                   {es.logStatusLabels[entry.status]}
                   {entry.markedAt !== undefined &&
                     ` · ${es.logMarkedAt(
@@ -215,8 +215,8 @@ export default function WeeklySummary({ child }: WeeklySummaryProps) {
                       scope="col"
                       aria-label={es.dayNames[weekday]}
                       className={`p-1 text-xs font-extrabold ${
-                        day.isToday ? 'text-grape' : 'text-ink/50'
-                      } ${day.isFuture ? 'opacity-40' : ''}`}
+                        day.isToday ? 'text-grape' : 'text-ink/70'
+                      }`}
                     >
                       {es.dayLetters[weekday]}
                     </th>
@@ -249,7 +249,10 @@ export default function WeeklySummary({ child }: WeeklySummaryProps) {
                           {es.logGlyphs[entry.status]}
                         </span>
                       ) : (
-                        <span className="mx-auto grid size-7 place-items-center text-sm text-ink/10">
+                        <span
+                          aria-hidden="true"
+                          className="mx-auto grid size-7 place-items-center text-sm text-ink/10"
+                        >
                           –
                         </span>
                       )}

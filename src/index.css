@@ -5,11 +5,16 @@
   --color-cream: #fff6e9;
   --color-sun: #ffc53d;
   --color-star: #ffd84d;
-  --color-grape: #7c5cff;
+  /* Texto sobre fondos claros: las variantes base son muy vivas y no llegan
+     a 4.5:1; `*-deep` se usa solo para texto y mantiene el mismo matiz. */
+  --color-grape: #643dff;
   --color-grape-deep: #5a3fd8;
   --color-mint: #2fd582;
+  --color-mint-deep: #15754d;
   --color-coral: #ff6b6b;
+  --color-coral-deep: #bf2222;
   --color-sky: #38c6f4;
+  --color-sky-deep: #0b6d8e;
   --color-ink: #33254e;
 
   /* Radios — única definición de tokens de forma */
