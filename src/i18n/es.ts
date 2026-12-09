@@ -1,6 +1,7 @@
 import type { AvatarId } from '../data/avatars'
 import type { TaskLibraryId } from '../data/tasks'
 import type { TemplateId } from '../data/templates'
+import type { TaskStatus } from '../types'
 
 /**
  * Todo el texto de UI de Rutimer vive aquí (i18n-ready).
@@ -93,6 +94,52 @@ export const es = {
   warningMore: 'Añadir 1 minuto al aviso',
   saved: 'Guardado en el dispositivo',
   loadError: 'No se pudieron cargar los ajustes. Recarga la página para reintentar.',
+
+  goalEditorTitle: 'Meta semanal',
+  goalEditorHint:
+    '¿Cuántas estrellas gana esta semana y con qué premio? Con 0 se desactiva.',
+  goalStarsLabel: 'Estrellas de la meta',
+  goalStarsValue: (count: number) =>
+    `${count} ${count === 1 ? 'estrella' : 'estrellas'}`,
+  goalOff: 'Desactivada',
+  goalLess: 'Quitar 1 estrella a la meta',
+  goalMore: 'Añadir 1 estrella a la meta',
+  weekRewardLabel: 'Premio',
+  weekRewardPlaceholder: 'Por ejemplo: parque el sábado',
+
+  weekTitle: 'Resumen de la semana',
+  weekStarsChip: (count: number) =>
+    `${count} ${count === 1 ? 'estrella' : 'estrellas'} esta semana`,
+  weekStreakChip: (count: number) =>
+    `Racha: ${count} ${count === 1 ? 'día' : 'días'}`,
+  weekBestChip: (count: number) =>
+    `Mejor racha: ${count} ${count === 1 ? 'día' : 'días'}`,
+  weekGridLabel: 'Semana por tarea',
+  weekEmpty: 'Todavía no hay rutinas registradas esta semana.',
+  weekUnknownTask: 'Tarea',
+  dayLogTitle: 'Registro de hoy',
+  dayLogEmpty: 'Hoy todavía no hay tareas registradas.',
+  logStatusLabels: {
+    on_time: 'A tiempo',
+    late: 'Tarde',
+    missed: 'No hecha',
+    skipped: 'Saltada',
+  } satisfies Record<TaskStatus, string>,
+  logGlyphs: {
+    on_time: '✓',
+    late: '✓',
+    missed: '✗',
+    skipped: '⤼',
+  } satisfies Record<TaskStatus, string>,
+  logMarkedAt: (time: string) => `a las ${time}`,
+  untrackedLabel: 'Sin seguimiento',
+
+  childGoalProgressLabel: (goal: number) => `Progreso hacia la meta de ${goal} estrellas`,
+  childGoalProgress: (stars: number, goal: number) => `${stars} de ${goal} estrellas`,
+  childGoalReward: (reward: string) => `Premio: ${reward}`,
+  goalCelebrationTitle: '¡Meta conseguida!',
+  voiceGoalReached: (reward: string) => `¡Meta conseguida! ${reward}`,
+  voiceGoalReachedDefault: '¡Meta conseguida!',
 
   routinesTitle: 'Rutinas',
   routinesHint:

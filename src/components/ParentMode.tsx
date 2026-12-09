@@ -9,6 +9,8 @@ import { es } from '../i18n/es'
 import { useAppStore } from '../stores/app'
 import AddChildForm from './AddChildForm'
 import Avatar from './Avatar'
+import GoalEditor from './GoalEditor'
+import WeeklySummary from './WeeklySummary'
 import RoutineCard from './RoutineCard'
 import TaskIcon from './TaskIcon'
 
@@ -325,6 +327,9 @@ export default function ParentMode() {
                   )}
                 </>
               )}
+
+              <GoalEditor child={profile} />
+              <WeeklySummary child={profile} />
             </div>
           )
         })}
