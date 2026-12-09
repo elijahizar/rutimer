@@ -146,7 +146,7 @@ export default function RoutineCard({
     ) : null
 
   return (
-    <article className="mt-4 rounded-blob bg-cream p-4">
+    <article className="mt-4 rounded-blob bg-cream p-3 sm:p-4">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <TaskIcon iconId={routine.iconId} className="size-8 shrink-0 text-grape" />
         <h5 className="text-lg font-black text-grape">{routine.name}</h5>

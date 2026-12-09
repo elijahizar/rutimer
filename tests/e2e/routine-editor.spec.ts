@@ -228,6 +228,36 @@ test('eliminar una rutina pide confirmación y persiste', async ({ page }) => {
   expect(routines).toHaveLength(0)
 })
 
+test('en móvil las filas de tareas no desbordan a la derecha', async ({
+  page,
+}) => {
+  const width = 375
+  await page.setViewportSize({ width, height: 812 })
+  await completeOnboarding(page)
+  await applyTemplate(page, 'morning-school')
+
+  const rows = page
+    .getByRole('list', { name: es.routineTasksLabel })
+    .getByRole('listitem')
+  await expect(rows).toHaveCount(8)
+
+  const documentWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  )
+  expect(documentWidth).toBeLessThanOrEqual(width)
+
+  const boxes = await rows.evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect()
+      return { left: rect.left, right: rect.right }
+    }),
+  )
+  for (const box of boxes) {
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(width)
+  }
+})
+
 test('el editor solo está disponible tras validar el PIN del padre', async ({
   page,
 }) => {
