@@ -20,6 +20,9 @@ import type {
 export type AppStatus = 'loading' | 'onboarding' | 'ready' | 'error'
 export type AppMode = 'parent' | 'child'
 
+/** Techo de la meta semanal por niño (0 = desactivada, PRD US-4). */
+export const MAX_GOAL_STARS = 50
+
 export interface OnboardingInput {
   pin: string
   name: string
@@ -46,6 +49,8 @@ interface AppState {
   routines: Routine[]
   /** Registro del día del niño con rutina activa (null en idle/carga). */
   dayLog: DayLog | null
+  /** Historial de `DayLog` por niño (resumen semanal, meta y racha). */
+  logsByChild: Record<string, DayLog[]>
   /**
    * Cuándo observó esta sesión la rutina activa por primera vez (memoria,
    * no se persiste): separa `missed` con ventana viva de `untracked`.
@@ -100,6 +105,14 @@ interface AppState {
   resumeRoutine: () => Promise<void>
   /** Añade entradas `missed` inferidas (idempotente por tarea). */
   applyMissedEntries: (entries: DayLogEntry[]) => Promise<void>
+  /** Carga todos los `DayLog` de un niño (agregación de semana/racha). */
+  loadChildLogs: (childId: string) => Promise<void>
+  /** Meta de estrellas del niño (0 = desactivada, PRD US-4). */
+  setChildGoalStars: (childId: string, stars: number) => Promise<void>
+  /** Texto del premio (≤ 60 caracteres, PRD US-4). */
+  setChildRewardText: (childId: string, text: string) => Promise<void>
+  /** Marca la semana como celebrada (una fiesta de meta por semana). */
+  markGoalCelebrated: (childId: string, week: string) => Promise<void>
   selectMode: (mode: AppMode) => void
   unlockParent: (pin: string) => Promise<boolean>
 }
@@ -119,6 +132,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   children: [],
   routines: [],
   dayLog: null,
+  logsByChild: {},
   activeRoutineSeenAt: null,
   status: 'loading',
   mode: 'child',
@@ -605,6 +619,74 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await db.dayLogs.put(next)
       set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  loadChildLogs: async (childId) => {
+    try {
+      const logs = await db.dayLogs.where('childId').equals(childId).toArray()
+      set((state) => ({ logsByChild: { ...state.logsByChild, [childId]: logs } }))
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setChildGoalStars: async (childId, stars) => {
+    const child = get().children.find((profile) => profile.id === childId)
+    if (!child) return
+
+    const next: Child = {
+      ...child,
+      weeklyGoalStars: Math.max(0, Math.min(MAX_GOAL_STARS, Math.round(stars))),
+    }
+    set({
+      children: get().children.map((profile) =>
+        profile.id === childId ? next : profile,
+      ),
+    })
+
+    try {
+      await db.children.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  setChildRewardText: async (childId, text) => {
+    const child = get().children.find((profile) => profile.id === childId)
+    if (!child) return
+
+    const next: Child = { ...child, goalRewardText: text.slice(0, 60) }
+    set({
+      children: get().children.map((profile) =>
+        profile.id === childId ? next : profile,
+      ),
+    })
+
+    try {
+      await db.children.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  markGoalCelebrated: async (childId, week) => {
+    const child = get().children.find((profile) => profile.id === childId)
+    if (!child || child.goalCelebratedWeek === week) return
+
+    const next: Child = { ...child, goalCelebratedWeek: week }
+    set({
+      children: get().children.map((profile) =>
+        profile.id === childId ? next : profile,
+      ),
+    })
+
+    try {
+      await db.children.put(next)
     } catch {
       set({ status: 'error' })
     }
