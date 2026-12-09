@@ -67,6 +67,21 @@ export function dateKey(now: number, dayOffset: 0 | 1 = 0): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+/** Días de retención de `DayLog` antes de la purga al iniciar (PRD §5). */
+export const LOG_RETENTION_DAYS = 180
+
+/**
+ * Corte de la purga: los `DayLog` con `date` ANTERIOR a esta clave se
+ * borran al iniciar la app. Aritmética de calendario (`setDate`), nunca
+ * resta de ms, para contar días exactos aunque cambie el horario (DST).
+ */
+export function purgeCutoffKey(now: number): string {
+  const date = new Date(now)
+  date.setHours(0, 0, 0, 0)
+  date.setDate(date.getDate() - LOG_RETENTION_DAYS)
+  return dateKey(date.getTime(), 0)
+}
+
 function isAssigned(routine: Routine, now: number, dayOffset: 0 | 1): boolean {
   const weekday = new Date(midnightEpoch(now, dayOffset)).getDay()
   if (!routine.days.includes(weekday)) return false

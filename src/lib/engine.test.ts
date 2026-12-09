@@ -7,6 +7,7 @@ import {
   minutesSinceMidnight,
   nextRoutineToday,
   nextTaskInRoutine,
+  purgeCutoffKey,
   resolveActiveRoutine,
   resolveTaskAt,
 } from './engine'
@@ -269,5 +270,32 @@ describe('activeChildIds', () => {
   it('rutinas de otros días no activan a ningún niño', () => {
     const miercoles = routine('m', 'x', [3], [task('a', 420, 10)])
     expect(activeChildIds(t(7, 2), [miercoles])).toEqual(new Set())
+  })
+})
+
+describe('purgeCutoffKey', () => {
+  /** Miércoles 2026-12-09 a las HH:MM locales, como epoch ms. */
+  function dec9(hour: number, minute: number): number {
+    const date = new Date(2026, 11, 9)
+    date.setHours(hour, minute, 0, 0)
+    return date.getTime()
+  }
+
+  it('hoy − 180 días: el log de hace exactamente 180 se conserva', () => {
+    // La purga borra `date < cutoff`: 2026-06-12 (día 180) se queda.
+    expect(purgeCutoffKey(dec9(20, 30))).toBe('2026-06-12')
+  })
+
+  it('no depende de la hora del día (cutoff a medianoche local)', () => {
+    expect(purgeCutoffKey(dec9(0, 0))).toBe('2026-06-12')
+    expect(purgeCutoffKey(dec9(23, 59))).toBe('2026-06-12')
+  })
+
+  it('es estable cruzando el cambio horario de marzo (DST)', () => {
+    // Víspera y día posterior al salto: 180 días de calendario exactos.
+    const vispera = new Date(2026, 2, 28, 12, 0).getTime()
+    expect(purgeCutoffKey(vispera)).toBe('2025-09-29')
+    const despues = new Date(2026, 2, 30, 12, 0).getTime()
+    expect(purgeCutoffKey(despues)).toBe('2025-10-01')
   })
 })
