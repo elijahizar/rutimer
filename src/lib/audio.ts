@@ -26,6 +26,74 @@ let audioCtx: AudioContext | null = null
 let unlockListenersAttached = false
 
 /**
+ * Caché de voces `es-*`. En Android `getVoices()` puede devolver `[]` hasta
+ * que el motor TTS carga (o tras reanudar la PWA): se conserva la última
+ * lista buena y se refresca con `voiceschanged`.
+ */
+let cachedSpanishVoices: VoiceLike[] = []
+let voicesWarm = false
+
+function readSpanishVoices(): VoiceLike[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return cachedSpanishVoices
+  }
+  const voices = window.speechSynthesis.getVoices() as VoiceLike[]
+  if (voices.length > 0) {
+    cachedSpanishVoices = pickSpanishVoices(voices)
+  }
+  return cachedSpanishVoices
+}
+
+function warmVoices(): void {
+  if (voicesWarm) return
+  voicesWarm = true
+  readSpanishVoices()
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.addEventListener('voiceschanged', readSpanishVoices)
+  }
+}
+
+warmVoices()
+
+let speechPrimed = false
+
+/**
+ * Ceba `speechSynthesis` dentro de un gesto real (misma política de autoplay
+ * que el AudioContext): una locución muda desbloquea el motor para las
+ * señales automáticas del dashboard, que no nacen de un clic.
+ */
+function primeSpeech(): void {
+  if (
+    speechPrimed ||
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window)
+  ) {
+    return
+  }
+  speechPrimed = true
+  try {
+    // Algunos Android solo publican las voces tras el primer gesto.
+    readSpanishVoices()
+    const utterance = new SpeechSynthesisUtterance('.')
+    utterance.volume = 0
+    utterance.lang = 'es-ES'
+    window.speechSynthesis.speak(utterance)
+  } catch {
+    speechPrimed = false
+  }
+}
+
+if (typeof document !== 'undefined') {
+  const unlock = () => {
+    primeSpeech()
+    document.removeEventListener('pointerdown', unlock)
+    document.removeEventListener('keydown', unlock)
+  }
+  document.addEventListener('pointerdown', unlock)
+  document.addEventListener('keydown', unlock)
+}
+
+/**
  * Contexto compartido (latencia baja, un solo destino). La política de
  * autoplay puede dejarlo `suspended`: se reanuda en el primer gesto del
  * usuario, que en el flujo real es pulsar «Modo Niño».
@@ -83,12 +151,12 @@ export async function playJingle(id: JingleId, volume: number): Promise<void> {
 }
 
 function findVoice(voiceId: string | undefined): VoiceLike | null {
-  const voices = window.speechSynthesis.getVoices() as VoiceLike[]
+  const voices = readSpanishVoices()
   if (voiceId) {
     const selected = voices.find((voice) => voice.voiceURI === voiceId)
     if (selected) return selected
   }
-  return pickDefaultVoice(pickSpanishVoices(voices))
+  return pickDefaultVoice(voices)
 }
 
 /**
@@ -102,7 +170,14 @@ export function speak(
   volume: number,
 ): Promise<void> {
   return new Promise((resolve) => {
-    if (volume <= 0 || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      resolve()
+      return
+    }
+    const safeVolume = Number.isFinite(volume)
+      ? Math.min(1, Math.max(0, volume))
+      : 1
+    if (safeVolume <= 0) {
       resolve()
       return
     }
@@ -113,7 +188,7 @@ export function speak(
     }
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = voice.lang
-    utterance.volume = Math.min(1, Math.max(0, volume))
+    utterance.volume = safeVolume
     utterance.voice = voice as SpeechSynthesisVoice
     utterance.onend = () => resolve()
     utterance.onerror = () => resolve()

@@ -88,6 +88,10 @@ o API key: la descarga fiable de audio CC0 externo no era reproducible.
   exige actualizar el mapa del spec (falla en verde, aviso visible).
 - La política de autoplay puede dejar el `AudioContext` suspendido hasta el
   primer gesto: en el flujo real, entrar al Modo Niño ES el gesto.
+- Android puede devolver `getVoices()` vacío y bloquear `speechSynthesis` en
+  lanzamientos en frío de la PWA: la lista `es-*` se cachea (y se refresca con
+  `voiceschanged`) y el motor se ceba con una locución muda en el primer
+  gesto (`pointerdown`/`keydown`) — #17.
 
 ## Verificación
 
@@ -101,3 +105,5 @@ o API key: la descarga fiable de audio CC0 externo no era reproducible.
 ## Historial
 
 - 2026-12-08: aceptado con la issue #6.
+- 2026-12-09: caché de voces y cebado de `speechSynthesis` en el primer gesto
+  para Android (#17).

@@ -89,14 +89,18 @@ export async function installAudioStub(page: Page): Promise<void> {
         getVoices: () => fakeVoices,
         speak: (utterance: {
           text: string
+          volume: number
           voice: { voiceURI: string } | null
           onend: (() => void) | null
         }) => {
-          signals.push({
-            type: 'tts',
-            text: utterance.text,
-            voice: utterance.voice?.voiceURI ?? '',
-          })
+          // El cebado de voz va a volumen 0: no es una señal audible (#17).
+          if (utterance.volume > 0) {
+            signals.push({
+              type: 'tts',
+              text: utterance.text,
+              voice: utterance.voice?.voiceURI ?? '',
+            })
+          }
           utterance.onend?.()
         },
         cancel() {},
