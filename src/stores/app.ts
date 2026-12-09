@@ -5,6 +5,7 @@ import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
 import type { MarkStatus } from '../lib/completion'
+import { purgeCutoffKey } from '../lib/engine'
 import { normalizeRoutine } from '../lib/routines'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
 import { pauseSession, resumeSession } from '../lib/session'
@@ -152,6 +153,15 @@ export const useAppStore = create<AppState>((set, get) => ({
           db.children.toArray(),
           db.routines.toArray(),
         ])
+
+        // Purga de logs de más de 180 días (PRD §5): una vez por arranque,
+        // silenciosa — nunca bloquea la carga de la app.
+        try {
+          await db.dayLogs.where('date').below(purgeCutoffKey(Date.now())).delete()
+        } catch {
+          // IndexedDB ilegible/ocupada: la purga se reintenta en el
+          // siguiente arranque, no merece romper el boot.
+        }
 
         // Reparación de rutinas pre-#4 sin snapshot de duración (NaN en el
         // picker): se normaliza y se persiste UNA sola vez.
