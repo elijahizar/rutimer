@@ -19,6 +19,8 @@ export interface StoredChild {
   name: string
   avatarId: string
   weeklyGoalStars: number
+  goalRewardText?: string
+  goalCelebratedWeek?: string
 }
 
 export interface StoredRoutine {
