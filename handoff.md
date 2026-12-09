@@ -1,119 +1,83 @@
-# Handoff — siguiente sesión
+# Handoff — sesión #10
 
-- **Fecha**: 2026-12-08
-- **Repo**: `/home/elijah/Documents/Projects/rutimer`
-- **Branch**: `main`
-- **Estado**: limpio, todo empujado.
-- **Issues cerrados**: #1–#7, #12.
-- **Issue siguiente**: #8 (siguen #9–#11).
+- **Fecha**: 2026-12-09 · **Repo**: `/home/elijah/Documents/Projects/rutimer` · **Branch**: `main`, limpio, todo empujado.
+- **Cerradas**: #1–#9. **Siguiente**: #10 (Wake Lock + «Desactivar hoy» + purga). Luego #11 (HITL, sin código).
+- **Verificación estándar** (toda issue): `npm run build` → `npm run test:unit` (hoy 120/120) → `npm run test:e2e` (hoy 41/41, incluye build) → flujo manual en `npm run preview` → commitear/empujar, marcar checkboxes + comentario ≤ 3 líneas.
+- ⚠️ `npx playwright test` sirve el `dist` **sin rebuild**: tras editar código, `npm run build` primero (o usa `npm run test:e2e`). Un dist obsoleto produce fallos fantasma (React #185).
 
-## Skills obligatorios
+## Reglas anti-token (obedecer, no re-explorar)
 
-- **`karpathy-guidelines`**: cargar al iniciar sesión (el ID funciona; si falla, leer `.opencode/skills/karpathy-guidelines/SKILL.md` y aplicar sus 4 reglas).
-- **`caveman`**: activar cuando el usuario lo pida o cuando el contexto lo permita.
+- No leer `docs/PRD.md` completo: solo las líneas citadas abajo.
+- No leer archivos enteros salvo el mapa lo diga: `grep` + `read` con offset.
+- Los specs existentes: importar patrones de `tests/e2e/stubs.ts` / `helpers.ts`; no reescribir stubs.
+- Skills: `karpathy-guidelines` al iniciar (el ID funciona). `caveman` si el contexto lo permite.
+- Commits pequeños, convencionales, inglés, rutas explícitas (nunca `-A`: el harness reescribe `.opencode/opencode.json`).
+- Port 4173 ocupado: `lsof -ti :4173 | xargs -r kill`.
 
-## Qué hay hecho (hasta #7)
+## #10 — diseño ya decidido (no re-explorar el dominio)
 
-1. **PWA shell + onboarding + gate** (#1–#2) — Vite/React/TS/Tailwind, PWA offline, tokens cartoon, i18n único, PIN SHA-256+salt, 12 avatares. ADR-0001/0002.
-2. **Biblioteca + plantillas** (#3) — 28 tareas (`suggestedMinutes`), «Mañana colegio» (8 tareas, 07:00–08:05, L–V) y «Rutina de noche» (6 tareas, 19:30–21:05, todos los días), `TaskIcon` (28 SVG), `TimePicker` −5/+5, `DayChips`. ADR-0003.
-3. **Editor completo** (#4) — drag manual (pointer events), badges de solape/conflicto, CRUD de tareas en store (optimista + put), `src/lib/routines.ts` puro. ADR-0003 actualizado.
-4. **ExecutionEngine + dashboard niño** (#5) — `src/lib/engine.ts` puro (DST-seguro), `useExecutionEngine` 1 Hz anclado a `Date.now()`, `ChildMode` con anillo mm:ss y progreso, E2E con `page.clock` que sobrevive `page.reload()`. ADR-0004.
-5. **Señales: jingles + TTS + animaciones** (#6) — `src/lib/signals.ts` (PURO + 18 tests): `detectSignals`/`signalToCues`; `src/lib/audio.ts`: cola FIFO global (jingle → voz, nunca solapa); `useSignals` → pulso de animaciones; Modo Padre: selector de voz + steppers de avisos. ADR-0005.
-6. **«¡Hecho!» + estrellas + registro diario** (#7) — commits `e82fc54…fda20ec`:
-   - `src/lib/completion.ts` (PURO + 16 tests): aceptación de una tarea = su ventana + la de la siguiente (la última solo la propia); `markableTaskAt` (gana la más reciente sin marcar que cubre `now`), `inferMissed` (`missed` al vencer la aceptación; `untracked` si venció antes de que la sesión observara la rutina), `starsEarned`. `midnightEpoch` ahora exportado de `engine.ts`.
-   - Store: `dayLog` en estado (cargado por `ensureDayLog`, que además anota `activeRoutineSeenAt`), `markTask` (optimista + put, idempotente por tarea) y `applyMissedEntries`.
-   - `ChildMode`: botón «¡Hecho!» `h-[60vh] w-full` (≥ 25 % del área visible), `navigator.vibrate?.(50)`, estrella vuela al contador (`animate-star-fly`), contador ⭐ del día junto al avatar; celebración = `celebration.wav` + TTS `voiceWellDone` vía `enqueueCues` (cola global reutilizada). `missed` sin penalización visual; el reloj nunca se detiene.
-   - E2E `done-button.spec.ts` (5): a tiempo (área, ⭐, celebración, persistencia tras recarga, reloj independiente), tarde en hueco (sin estrella/celebración), anterior acepta hasta fin de la ventana siguiente (dos pulsaciones), missed sin penalización, catch-up untracked (8 entries a las 08:10).
-7. **Despliegue de pruebas en GitHub Pages** (#12) — commits `8000d9c…6845df7`: repo ahora **público**; `.github/workflows/deploy-pages.yml` (push a `main` + `workflow_dispatch`) → `npm ci` + build con `GITHUB_PAGES=true` (base `/rutimer/`) → Pages (`build_type: workflow`). Manifest `start_url`/`scope` derivan de la base; `audio.ts` fetchea jingles con `import.meta.env.BASE_URL`; el SW usa URLs relativas (válido bajo cualquier base). URL: `https://elijahizar.github.io/rutimer/` (despliegue verde en ~45 s).
+Fuente: issue #10 + PRD L73–79 («Desactivar hoy»), L100 (wake lock), L126 (purga ≥ 90 / > 180 días).
 
-## Estructura actual
+1. **«Desactivar hoy»** por rutina (tras gate: vive en Modo Padre, el PIN ya es el gate):
+   - `Routine.disabledDates` **ya existe** en `types.ts` y `isAssigned()` **ya lo comprueba** (`src/lib/engine.ts` ~L70) → desactivada hoy no auto-arranca gratis.
+   - Store: `toggleRoutineToday(routineId)` — push/pop de `dateKey(Date.now(), 0)` en `disabledDates`, copiando el patrón de `setRoutineDays` (`stores/app.ts` ~L291: optimista + `put` + `savedAt`).
+   - UI: botón en `RoutineCard` (activable/desactivable el mismo día, etiqueta con estado). i18n nuevo.
+   - Racha: días sin log no rompen (#9 ya lo cubre) ✓. No requiere ADR.
+2. **Wake Lock** — hook nuevo `src/hooks/useWakeLock.ts`:
+   - Request `'screen'` mientras `currentTask !== null && !engine.paused`; release al perder tarea/rutina o al pausar; re-adquisición en `visibilitychange` (state `visible`); fallo silencioso (nunca rompe el motor).
+   - API no soportada (`!('wakeLock' in navigator)`) → instrucción fija en la tarjeta Audio del padre (i18n), solo renderizada entonces.
+   - E2E: stub `navigator.wakeLock` con init script (grabar request/release en `window.__wakelock`); assertions de llamadas, no de locks reales.
+3. **Purga** de `DayLog` > 180 días en `init()` (`stores/app.ts` ~L111):
+   - `db.dayLogs.where('date').below(cutoff).delete()` — el índice `date` ya existe (`db/database.ts` L27, sin bump de versión).
+   - cutoff = `dateKey` de hoy − 180 días, con aritmética de `Date` (`setDate`), nunca restando ms (DST).
+   - E2E: seed de un log viejo con `page.evaluate` (put directo en IndexedDB, fecha «2026-06-01») → reload → desaparece; logs de hoy intactos.
 
-```
-src/
-├── App.tsx                 # Shell + boot + navegación
-├── components/
-│   ├── AddTaskForm.tsx / Avatar.tsx / DayChips.tsx / Logo.tsx
-│   ├── ChildMode.tsx       # Dashboard: anillo + «¡Hecho!» + contador ⭐ + estrella voladora
-│   ├── ModeButton.tsx / PinInput.tsx / OnboardingFlow.tsx
-│   ├── ParentGate.tsx / ParentMode.tsx   # + selector voz/«Probar»/steppers avisos
-│   ├── RoutineCard.tsx / TaskIcon.tsx / TaskRow.tsx / TimePicker.tsx
-├── data/                   # avatars (12) · tasks (28) · templates (2)
-├── db/database.ts          # Dexie: children/routines/dayLogs/settings
-├── hooks/
-│   ├── useExecutionEngine.ts   # Loop 1 Hz + ensureDayLog (+ seenAt)
-│   ├── useSignals.ts           # Detección tick a tick + cola + pulso de animación
-│   └── useVoices.ts            # Voces es-* con voiceschanged
-├── lib/
-│   ├── engine.ts / routines.ts / pin.ts        # puros
-│   ├── completion.ts       # PURO: aceptación/marcado/missed/untracked (16 tests)
-│   ├── signals.ts          # PURO: detección + cues (18 tests)
-│   ├── voices.ts           # PURO: filtro es-* + default localService
-│   └── audio.ts            # Web Audio + TTS + cola FIFO (enqueueCues/enqueueSignal)
-├── stores/app.ts           # + dayLog/activeRoutineSeenAt/markTask/applyMissedEntries
-├── i18n/es.ts              # TODOS los textos (+ doneButton, childStarsLabel, voiceWellDone…)
-└── types.ts
-public/audio/*.wav          # 6 jingles (regenerar: npm run gen:jingles)
-src/lib/*.test.ts           # vitest 94
-tests/e2e/                  # 34: onboarding(4) template(5) editor(8) time-entry(2) dashboard(4) signals(6) done(5)
-docs/adr/000{1..5}-*.md     # 0005 = señales/jingles/cola
-.github/workflows/deploy-pages.yml   # Pages: build GITHUB_PAGES=true → despliegue en push a main
-```
+### Tests #10
 
-## Reglas no negociables
+- Unit: helper puro del cutoff (p. ej. `purgeCutoffKey(now)` en `lib/week.ts` o `lib/engine.ts`) + casos límite.
+- E2E: desactivar hoy (toggle en padre → modo niño dentro de gracia muestra idle), wake lock (stub + request/release en transición de tarea), purga (seed + reload). Ventanas reales: mañana L–V 07:00–08:05 (8 tareas), noche todos los días 19:30–21:05 (Cenar 19:30–20:00, Bañarse 20:00–20:20, Pijama 20:20–20:25, Dientes 20:30–20:35, Cuento 20:40–20:55).
+- Patrón de apertura: `page.clock.install({ time: T−60_000 })` → `completeOnboarding` (deja en Modo Padre) → plantilla → `saved` visible → `page.clock.pauseAt(T)` → botón Modo Niño.
 
-- Sin backend, sin cuentas, sin sync. Sin push. IndexedDB, no `localStorage`.
-- Horas fijas por tarea (minutos desde medianoche, enteros).
-- Público 4–8 años: iconos grandes, voz, sin penalizaciones visuales.
-- Solo español, todo texto en `src/i18n/es.ts`. Tokens solo en `src/index.css`.
-- Modo Niño separado del Modo Padre, con parental gates.
-- CSP estricta, sin CDN, sin `eval`, sin `any` nuevo.
-- Commits pequeños, convencionales, en inglés, directo a `main`.
-- No modificar `docs/PRD.md`; no cerrar/editar issues que no sean la tuya.
-- Repo público desde #12 (necesario para Pages en plan free).
+## Mapa de archivos para #10 (qué leer, nada más)
 
-## Notas técnicas del marcado («¡Hecho!», ya implementado en #7)
+| Archivo | Qué sacar |
+|---|---|
+| `src/stores/app.ts` | `init` (~L111) y patrón de acciones (`setRoutineDays` ~L291). |
+| `src/components/RoutineCard.tsx` | Dónde encaja el botón (render ~L143+). Leer ento si acaso: ~230 líneas. |
+| `src/hooks/useExecutionEngine.ts` | 96 líneas: `EngineSnapshot` (campos `currentTask`, `paused`, `now`). |
+| `src/lib/engine.ts` | Solo `dateKey` (L63) e `isAssigned` (L70): `grep` + `read` offset. |
+| `src/components/ParentMode.tsx` | Solo la tarjeta Audio (~L363): añadir aviso wake lock. |
+| `tests/e2e/{helpers,stubs}.ts` | `completeOnboarding`, `readIndexedDB`, `installAudioStub` si asiertas señales. |
 
-- Semántica de registro: PRD §4 (`on_time|late|missed|skipped`, `untracked`, `starsAwarded` 0|1); «tarde» = marcado dentro de la ventana de la SIGUIENTE tarea; la `DayLog` ya existe (`ensureDayLog` idempotente). La señal `task_start` ya dispara al entrar en la siguiente tarea, y `missed` se infiere de ventanas pasadas sin marcar.
-- El motor ya expone `currentTask`/ventanas; para saber si la tarea anterior sigue aceptando «Hecho» usa `markableTaskAt` de `lib/completion.ts` (aceptación = ventana propia + la de la siguiente; la última solo la propia).
-- La cola de audio es global y secuencial: si «Hecho!» celebra mientras suena otra señal, se encola sin solapar.
+## #11 — HITL dispositivos reales (sin código)
 
-## Riesgos y notas
+Preparar checklist demoable en tablet real + familia: PWA instalable y offline total, jingles + TTS es-*, wake lock mantiene pantalla, pausa/saltar con gates de multiplicación, selector de perfiles con 2 niños, restauración de sesión tras recargar, IndexedDB sobrevive. Deploy ya activo: https://elijahizar.github.io/rutimer/ (push a `main` → CI ~45 s).
 
-- **`.opencode/opencode.json`**: el harness lo reescribe y otro proceso lo restaura; usa `git add` con rutas explícitas, nunca `-A`.
-- `loadSettings()` no crea fila por defecto (solo al terminar onboarding).
-- Playwright usa Chromium del cache local; si el puerto 4173 queda ocupado: `lsof -ti :4173 | xargs kill`.
-- Mi modelo no lee imágenes; pantallazos previos en `/tmp/opencode/` pueden haber caducado.
-- Gotchas E2E vigentes: `scrollIntoViewIfNeeded()` antes de drags; `es.taskNames` duplicadas entre rutinas rompen `.filter({ hasText })` (scopear por tarjeta); `savedAt` («Guardado») hay que esperarlo antes de recargar; las horas del picker son `value` de un `<input>`: asertar con `toHaveValue`.
-- **Nuevos gotchas de #6**:
-  - Stubear `speechSynthesis` exige `Object.defineProperty` (accessor de solo lectura en `Window`); `AudioContext` sí va con asignación normal.
-  - El spec de señales deduce el jingle por tamaño de WAV (`JINGLE_BYTES`): si regeneras jingles, actualiza el mapa.
-  - Animaciones del icono de tarea: NUNCA escalar por debajo de 1 (AC icono ≥ 40 vw); el bezier con overshoot (`--ease-spring`) rebaja el valor final ~0.04 % y rompe el aserto → `animate-enter` usa `ease-out`.
-  - `getByText('NaN')` (anti-regresión de time-entry) casa subcadenas case-insensitive: cuidado con textos que concatenen «…rutina» + «No…» en el mismo contenedor.
-  - Sinvoces es-* en Chromium headless: la tarjeta de audio muestra el aviso de degradación (esperado).
-- **Nuevos gotchas de #7**:
-  - **El stub de `signals.spec.ts` llama `utterance.onended?.()` (typo latente por `onend`)**: allí enmascarado porque cada `fastForward` dispara el tope de seguridad de 4 s de `speak` y drena la cola. `done-button.spec.ts` usa el stub correcto (`onend`); si un spec nuevo aserte señales SIN fastForward, usa ese patrón.
-  - Ventanas REALES de las plantillas (no resúmenes de memoria): mañana = 8 tareas 07:00–08:05 (Salir 08:00–08:05); noche = 6 tareas 19:30–21:05 (Cenar 19:30–20:00, Bañarse 20:00–20:20). Al abrir tarde, las vencidas aparecen como `missed untracked` en las expectativas.
-  - Botón `h-[60vh] w-full`: con `h-[50vh]` el área quedaba a ~0.1 % del AC ≥ 25 % (height flaky 334.7 vs 360 según scrollbar); 60 vh da margen.
-  - Reloj PAUSADO: los `setTimeout` de la app (flash de 2 s, estrella de 700 ms) nunca expiran hasta un `fastForward`; útil para asertos de animación.
-- **Gotchas de #12 (Pages)**:
-  - Pages exige repo público en plan free (hecho); `build_type: workflow` ya activado por API.
-  - Base de Pages por env `GITHUB_PAGES=true` — jamás hardcodear `/rutimer/` fuera de `vite.config.ts`; en runtime usar `import.meta.env.BASE_URL` (el fetch de jingles ya lo hace).
-  - El SW genera URLs relativas (válido bajo cualquier base); el manifest deriva `start_url`/`scope` de la base.
-- `npm run test:unit` (vitest) y `npm run test:e2e` (build + playwright) son las dos suites; mantener ambas verdes.
+## Gotchas vigentes (cada uno costó una depuración)
 
-## Verificación estándar (toda issue)
+- **zustand**: selector `state.x[id] ?? []` devuelve referencia nueva por llamada → React #185 (máx. profundidad). El `?? []` SIEMPRE fuera del selector.
+- **Orden `children` en Dexie = por UUID**, no creación: scopear tarjetas con `div.shadow-cartoon` + `hasText(nombre)`, nunca `.nth()` entre tarjetas.
+- **`getByText` subcadenas**: «1 estrella» casa con «1 de 1 estrellas»; «Racha: 1 día» con «Mejor racha…» → `exact: true`. `getByText('NaN')` casa subcadenas case-insensitive.
+- **Stub `speechSynthesis`**: `Object.defineProperty` (accessor); utterance usa `onend` (NUNCA `onended`); `AudioContext` sí por asignación. Jingles deducidos por tamaño de WAV (`JINGLE_BYTES` en `stubs.ts`).
+- **Reloj Playwright**: pausado → `setTimeout` de la app no expiran hasta `fastForward`; `fastForward` dispara cada timer a lo sumo UNA vez (mata el bucle 1 Hz → el motor recalcula desde `Date.now()`, correcto).
+- Abrir tarde una rutina → vencidas = `missed` con `untracked: true` en expectativas. «Guardado» (`savedAt`) hay que esperarlo antes de recargar.
+- `es.taskNames` duplicadas entre rutinas rompen `.filter({ hasText })`: scopear por tarjeta/listitem. Horas del picker = `value` de `<input>`: asertar `toHaveValue`.
+- Sin voces es-* en Chromium headless: tarjeta de voz muestra aviso de degradación (esperado).
+- `<details>` en Modo Padre: hay varios desde #8/#9 — abrir por su texto (`getByText`), no por `locator('summary')`.
 
-1. `npm run build`
-2. `npm run test:unit` (hoy 94/94)
-3. `npm run test:e2e` (hoy 34/34)
-4. Flujo manual en `npm run preview` (o en https://elijahizar.github.io/rutimer/)
-5. `git status` limpio al final; commitear/empujar; marcar checkboxes + comentario ≤ 3 líneas en la issue.
+## Estructura (referencia rápida, no leer archivos para esto)
+
+- `src/components/`: ChildMode (dashboard niño: pausa/saltar/meta/confeti), ParentMode (+ AddChildForm, GoalEditor, WeeklySummary por niño), ChildPicker, QuickGate (multiplicación), Confetti, RoutineCard, TaskRow, TaskIcon, TimePicker, DayChips, Avatar, PinInput, OnboardingFlow, ParentGate, ModeButton, Logo.
+- `src/lib/` (todos puros + tests): engine (ventanas/actives), completion (aceptación/marked/missed), signals, session (reloj efectivo de pausa, ADR-0006), week (semana/racha/meta, ADR-0007), routines, voices, audio (cola FIFO), pin.
+- `src/stores/app.ts` (estado + acciones), `src/db/database.ts` (Dexie v1), `src/hooks/` (useExecutionEngine, useSignals con modos active/loading/paused, useVoices), `src/i18n/es.ts` (TODOS los textos), `src/types.ts`.
+- `tests/e2e/`: onboarding(4) template(5) editor(8) time-entry(2) dashboard(4) signals(6) done(5) child-session(4) weekly-goal(3) + `helpers.ts` + `stubs.ts` (stub de audio compartido).
+- `docs/adr/0001–0007` (0006 pausa=reloj efectivo; 0007 semana/racha derivadas). `docs/PRD.md` intocable.
+
+## Reglas no negociables (resumen)
+
+Sin backend/sync/push; IndexedDB, no `localStorage`; horas = minutos desde medianoche; público 4–8: iconos grandes, voz, sin penalizaciones visuales al niño; solo español, TODO texto en `src/i18n/es.ts`; tokens solo en `src/index.css`; CSP estricta, sin CDN/`eval`/`any` nuevo; Modo Niño sin UI de edición; no tocar `docs/PRD.md`; no cerrar/editar issues ajenas; commits directo a `main`.
 
 ## Últimos commits
 
-- `feat: pure task marking logic with acceptance windows`
-- `feat: daily log state with done marking and missed inference`
-- `feat: child done button with stars and celebration`
-- `test: e2e done button coverage`
-- `feat: conditional pages base for github pages deploy`
-- `ci: deploy production build to github pages`
+- `feat: pure weekly aggregation with streak rules` … `docs: adr-0007 derived weekly star aggregation` (#9)
+- `chore: shared e2e audio stub for signal specs` (−411 líneas de duplicación en specs)
