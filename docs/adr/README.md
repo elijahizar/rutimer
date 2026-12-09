@@ -10,6 +10,7 @@ Decisiones arquitectónicas de Rutimer, en formato ADR (Architecture Decision Re
 | [0004](0004-execution-engine-system-clock.md) | ExecutionEngine anclado al reloj del sistema | Aceptado | 2026-12-08 |
 | [0005](0005-signals-jingles-sequential-queue.md) | Señales: jingles sintetizados in-repo y cola secuencial | Aceptado | 2026-12-08 |
 | [0006](0006-pause-effective-clock-session.md) | Pausa como reloj efectivo descontando tiempo pausado | Aceptado | 2026-12-08 |
+| [0007](0007-weekly-star-streak-derived.md) | Semana estelar, racha y meta derivadas del calendario | Aceptado | 2026-12-09 |
 
 ## Cuándo escribir un ADR
 
