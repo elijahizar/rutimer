@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useActiveChildIds, useExecutionEngine } from '../hooks/useExecutionEngine'
 import { useSignals, type SignalsMode } from '../hooks/useSignals'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { es } from '../i18n/es'
 import { enqueueCues } from '../lib/audio'
 import { inferMissed, markableTaskAt, starsEarned } from '../lib/completion'
@@ -170,6 +171,9 @@ export default function ChildMode() {
   }, [child, loadChildLogs])
 
   const engine = useExecutionEngine(child?.id)
+
+  // Pantalla encendida mientras hay tarea en curso (sin lock en pausa).
+  useWakeLock(engine.currentTask !== null && !engine.paused)
 
   // Señales: en pausa se suspenden; hasta cargar la sesión del día no se
   // sabe si hay pausa, así que se espera (semántica de catch-up intacta).

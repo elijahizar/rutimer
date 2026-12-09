@@ -5,6 +5,7 @@ import { speak } from '../lib/audio'
 import { findRoutineConflicts } from '../lib/routines'
 import { pickDefaultVoice, type VoiceLike } from '../lib/voices'
 import { useSpanishVoices } from '../hooks/useVoices'
+import { isWakeLockSupported } from '../hooks/useWakeLock'
 import { es } from '../i18n/es'
 import { useAppStore } from '../stores/app'
 import AddChildForm from './AddChildForm'
@@ -401,6 +402,12 @@ export default function ParentMode() {
             onChange={(values) => void setWarnings(values)}
           />
         </div>
+
+        {!isWakeLockSupported() && (
+          <p className="mt-4 rounded-pill bg-coral/10 px-4 py-2 text-sm font-bold text-coral">
+            {es.wakeLockUnsupported}
+          </p>
+        )}
       </div>
     </section>
   )

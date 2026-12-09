@@ -78,6 +78,8 @@ export const es = {
   parentProfileHint:
     'Este perfil ya está guardado en el dispositivo. Podrás editarlo en la siguiente entrega.',
   audioCardTitle: 'Audio',
+  wakeLockUnsupported:
+    'Este navegador no puede mantener la pantalla encendida sola: mantén la pantalla activa al menos 10 minutos durante la rutina.',
   volumeSfxLabel: 'Volumen de jingles',
   volumeVoiceLabel: 'Volumen de voz',
   voiceSelectorLabel: 'Voz de la rutina',
