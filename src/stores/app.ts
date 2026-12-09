@@ -5,7 +5,7 @@ import { getTemplate } from '../data/templates'
 import { es } from '../i18n/es'
 import { createInitialFamily, db, getSettings } from '../db/database'
 import type { MarkStatus } from '../lib/completion'
-import { purgeCutoffKey } from '../lib/engine'
+import { dateKey, purgeCutoffKey } from '../lib/engine'
 import { normalizeRoutine } from '../lib/routines'
 import { generateSalt, hashPin, isValidPin, verifyPin } from '../lib/pin'
 import { pauseSession, resumeSession } from '../lib/session'
@@ -74,6 +74,11 @@ interface AppState {
   setWarnings: (warningsMin: number[]) => Promise<void>
   applyTemplate: (templateId: string, childId: string) => Promise<void>
   setRoutineDays: (routineId: string, days: number[]) => Promise<void>
+  /**
+   * Alterna «Desactivar hoy» (enfermedad/feriado, PRD US-3): la rutina no
+   * auto-arranca y el día queda sin log (neutral para la racha).
+   */
+  toggleRoutineToday: (routineId: string) => Promise<void>
   setTaskStart: (routineId: string, taskId: string, minutes: number) => Promise<void>
   addRoutineTask: (routineId: string, task: NewRoutineTask) => Promise<void>
   removeRoutineTask: (routineId: string, taskId: string) => Promise<void>
@@ -369,6 +374,28 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!routine) return
 
     const next: Routine = { ...routine, days: [...days] }
+    set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
+
+    try {
+      await db.routines.put(next)
+      set({ savedAt: Date.now() })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+
+  toggleRoutineToday: async (routineId) => {
+    const current = get().routines
+    const routine = current.find((r) => r.id === routineId)
+    if (!routine) return
+
+    const today = dateKey(Date.now(), 0)
+    const next: Routine = {
+      ...routine,
+      disabledDates: routine.disabledDates.includes(today)
+        ? routine.disabledDates.filter((date) => date !== today)
+        : [...routine.disabledDates, today],
+    }
     set({ routines: current.map((r) => (r.id === routineId ? next : r)) })
 
     try {

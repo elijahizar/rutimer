@@ -178,6 +178,7 @@ export default function ParentMode() {
   const setWarnings = useAppStore((state) => state.setWarnings)
   const applyTemplate = useAppStore((state) => state.applyTemplate)
   const setRoutineDays = useAppStore((state) => state.setRoutineDays)
+  const toggleRoutineToday = useAppStore((state) => state.toggleRoutineToday)
   const setTaskStart = useAppStore((state) => state.setTaskStart)
   const addRoutineTask = useAppStore((state) => state.addRoutineTask)
   const removeRoutineTask = useAppStore((state) => state.removeRoutineTask)
@@ -292,6 +293,7 @@ export default function ParentMode() {
                       onToggleDay={(day) =>
                         void setRoutineDays(routine.id, toggleDay(routine.days, day))
                       }
+                      onToggleToday={() => void toggleRoutineToday(routine.id)}
                       onTaskTimeChange={(taskId, minutes) =>
                         void setTaskStart(routine.id, taskId, minutes)
                       }

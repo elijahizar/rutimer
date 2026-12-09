@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { dateKey } from '../lib/engine'
 import { findOverlappingTaskIds, suggestTaskStart } from '../lib/routines'
 import { es } from '../i18n/es'
 import type { NewRoutineTask } from '../stores/app'
@@ -14,6 +15,8 @@ interface RoutineCardProps {
   /** Otras rutinas del mismo niño que se cruzan en horario (listado). */
   conflicts: Routine[]
   onToggleDay: (day: number) => void
+  /** Alterna «Desactivar hoy» (enfermedad/feriado, PRD US-3). */
+  onToggleToday: () => void
   onTaskTimeChange: (taskId: string, minutes: number) => void
   onTaskRename: (taskId: string, name: string) => void
   onTaskRemove: (taskId: string) => void
@@ -34,6 +37,7 @@ export default function RoutineCard({
   routine,
   conflicts,
   onToggleDay,
+  onToggleToday,
   onTaskTimeChange,
   onTaskRename,
   onTaskRemove,
@@ -43,6 +47,7 @@ export default function RoutineCard({
 }: RoutineCardProps) {
   const [showAddTask, setShowAddTask] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const disabledToday = routine.disabledDates.includes(dateKey(Date.now(), 0))
 
   // Arrastre: el estado mutable vive en un ref; React solo re-renderiza con
   // `dragId` y el orden de previsualización.
@@ -146,18 +151,31 @@ export default function RoutineCard({
         <TaskIcon iconId={routine.iconId} className="size-8 shrink-0 text-grape" />
         <h5 className="text-lg font-black text-grape">{routine.name}</h5>
         {conflictBadge}
-        <span className="ml-auto rounded-pill bg-mint/20 px-3 py-1 text-xs font-black text-mint">
-          {es.routineActive}
+        <span
+          className={`ml-auto rounded-pill px-3 py-1 text-xs font-black ${
+            disabledToday ? 'bg-coral/15 text-coral' : 'bg-mint/20 text-mint'
+          }`}
+        >
+          {disabledToday ? es.routineDisabledToday : es.routineActive}
         </span>
       </header>
 
-      <button
-        type="button"
-        onClick={() => setConfirmDelete(true)}
-        className="mt-2 text-xs font-bold text-ink/40 underline transition-colors hover:text-coral"
-      >
-        {es.deleteRoutine}
-      </button>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className="text-xs font-bold text-ink/40 underline transition-colors hover:text-coral"
+        >
+          {es.deleteRoutine}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleToday}
+          className="text-xs font-bold text-ink/40 underline transition-colors hover:text-grape"
+        >
+          {disabledToday ? es.routineEnableToday : es.routineDisableToday}
+        </button>
+      </div>
       {confirmDelete && (
         <div
           role="alert"
