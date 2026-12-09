@@ -113,3 +113,68 @@ export async function readSignals(page: Page): Promise<SignalEvent[]> {
       (window as unknown as { __signals?: SignalEvent[] }).__signals ?? [],
   )
 }
+
+/**
+ * Stub de Screen Wake Lock (issue #10): define `navigator.wakeLock` antes
+ * de cargar la app y graba cada `request`/`release` en `window.__wakelock`.
+ * El sentinel simula la liberación del navegador (`markBrowserReleased`) y
+ * la re-adquisición se dispara con un `visibilitychange` sintético.
+ */
+export interface WakeLockState {
+  requests: number
+  releases: number
+}
+
+export async function installWakeLockStub(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const state = {
+      requests: 0,
+      releases: 0,
+      sentinel: null as { released: boolean; release: () => Promise<void> } | null,
+    }
+    Object.assign(window, { __wakelock: state })
+
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: () => {
+          state.requests += 1
+          const sentinel = {
+            released: false,
+            release: () => {
+              sentinel.released = true
+              state.releases += 1
+              return Promise.resolve()
+            },
+          }
+          state.sentinel = sentinel
+          return Promise.resolve(sentinel)
+        },
+      },
+    })
+  })
+}
+
+export async function readWakeLock(page: Page): Promise<WakeLockState> {
+  return page.evaluate(() => {
+    const state = (window as unknown as { __wakelock?: WakeLockState })
+      .__wakelock
+    return {
+      requests: state?.requests ?? 0,
+      releases: state?.releases ?? 0,
+    }
+  })
+}
+
+/**
+ * Simula que el navegador liberó el lock (pestaña oculta) y avisa a la app
+ * de que volvió a estar visible: la re-adquisición debe pedir otro lock.
+ */
+export async function simulateReturnFromBackground(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = (window as unknown as { __wakelock?: { sentinel: { released: boolean } | null } })
+      .__wakelock
+    if (state?.sentinel) state.sentinel.released = true
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
