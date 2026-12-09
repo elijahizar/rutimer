@@ -8,6 +8,7 @@ PWA local-first de rutinas diarias para niños de 4–8 años. El padre configur
 
 ## Skills obligatorios
 
+- **`session-boot`** — cárgalo al INICIO de toda sesión de trabajo en este repo, antes de cualquier tool call: bootstrap desde `handoff.md` (estado + diseño + gotchas) sin que el usuario lo pida. Al cerrar una issue, refresca `handoff.md` para la siguiente sesión.
 - **`karpathy-guidelines`** — cárgalo en toda sesión antes de tocar código y mantenlo activo. Si el ID no está disponible, aplica las reglas del archivo `.opencode/skills/karpathy-guidelines/SKILL.md`.
 - **`caveman`** — úsalo cuando el usuario lo pida o cuando el contexto lo permita.
 
@@ -46,7 +47,9 @@ Vite + React + TypeScript + Tailwind · Zustand (estado) · Dexie (IndexedDB) ·
 ## Convenciones de código
 
 - Commits pequeños y convencionales, en inglés, directamente en `main`.
-- Componentes pequeños y tipados; sin `any` nuevo; sin `eval`; CSP estricta.
+- Componentes pequeños y tipados; sin `eval`; CSP estricta.
+- Tipados (Pocock): sin `any` nuevo — en boundaries (`page.evaluate`, IndexedDB) usa `unknown` + narrowing; maps literales con `satisfies`; estados nuevos como discriminated unions; switches exhaustivos con check `never`; exports de `src/lib` con return type explícito.
+- Lógica de dominio pura en `src/lib` con tests vitest; los componentes renderizan, no calculan.
 - Sin CDNs en runtime: todo self-hosted/bundled (la app funciona 100 % offline).
 - No modifiques `docs/PRD.md` ni cierres/edites issues que no sean la tuya.
 

@@ -10,7 +10,7 @@
 - No leer `docs/PRD.md` completo: solo las líneas citadas abajo.
 - No leer archivos enteros salvo el mapa lo diga: `grep` + `read` con offset.
 - Los specs existentes: importar patrones de `tests/e2e/stubs.ts` / `helpers.ts`; no reescribir stubs.
-- Skills: `karpathy-guidelines` al iniciar (el ID funciona). `caveman` si el contexto lo permite.
+- Skills: `session-boot` carga este handoff al inicio de cada sesión (definido en `AGENTS.md` + `.opencode/skills/session-boot/`); `karpathy-guidelines` antes de tocar código; `caveman` si el contexto lo permite.
 - Commits pequeños, convencionales, inglés, rutas explícitas (nunca `-A`: el harness reescribe `.opencode/opencode.json`).
 - Port 4173 ocupado: `lsof -ti :4173 | xargs -r kill`.
 
